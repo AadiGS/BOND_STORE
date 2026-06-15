@@ -7,6 +7,15 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
 import { Users } from './collections/Users'
+import {
+  Brand,
+  Compliance,
+  Footer,
+  Header,
+  LegalBlocks,
+  SEODefaults,
+  Theme,
+} from './globals'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -19,6 +28,7 @@ export default buildConfig({
     },
   },
   collections: [Users],
+  globals: [Brand, Theme, Header, Footer, SEODefaults, Compliance, LegalBlocks],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
