@@ -37,10 +37,10 @@ export const SEODefaults: GlobalConfig = {
     },
     {
       name: 'defaultOgImage',
-      type: 'text',
+      type: 'upload',
+      relationTo: 'media',
       admin: {
-        description:
-          'URL to default Open Graph image, 1200x630px recommended. Will upgrade to upload in Phase 3.',
+        description: 'Default Open Graph image. 1200x630px recommended.',
       },
     },
     {
@@ -54,7 +54,7 @@ export const SEODefaults: GlobalConfig = {
       fields: [
         { name: 'legalName', type: 'text', defaultValue: 'Satyakii Finadvisors LLP' },
         { name: 'foundingYear', type: 'number', defaultValue: 2005 },
-        { name: 'logoUrl', type: 'text' },
+        { name: 'logoUrl', type: 'upload', relationTo: 'media' },
         {
           name: 'sameAs',
           type: 'array',

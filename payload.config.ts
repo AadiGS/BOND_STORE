@@ -6,7 +6,15 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 
-import { Users } from './collections/Users'
+import {
+  Badges,
+  FAQs,
+  Media,
+  Menus,
+  Tags,
+  Team,
+  Users,
+} from './collections'
 import {
   Brand,
   Compliance,
@@ -27,7 +35,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users],
+  collections: [Users, Media, Tags, Badges, Team, FAQs, Menus],
   globals: [Brand, Theme, Header, Footer, SEODefaults, Compliance, LegalBlocks],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

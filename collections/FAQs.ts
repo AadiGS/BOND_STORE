@@ -1,0 +1,96 @@
+import type { CollectionConfig } from 'payload'
+
+import { authenticated, readPublic } from '../access'
+import { validateMaxLen } from '../globals/_validators'
+
+const categoryOptions = [
+  { label: 'General', value: 'general' },
+  { label: 'Bonds', value: 'bonds' },
+  { label: 'Mutual Funds', value: 'mutual_funds' },
+  { label: 'Tax', value: 'tax' },
+  { label: 'KYC', value: 'kyc' },
+  { label: 'Transactions', value: 'transactions' },
+  { label: 'Other', value: 'other' },
+]
+
+const locationOptions = [
+  { label: 'Homepage', value: 'homepage' },
+  { label: 'Bonds Listing', value: 'bonds_listing' },
+  { label: 'Bonds Detail', value: 'bonds_detail' },
+  { label: 'MF Listing', value: 'mf_listing' },
+  { label: 'MF Detail', value: 'mf_detail' },
+  { label: 'FAQ Page', value: 'faq_page' },
+  { label: 'Contact Page', value: 'contact_page' },
+]
+
+export const FAQs: CollectionConfig = {
+  slug: 'faqs',
+  labels: { singular: 'FAQ', plural: 'FAQs' },
+  access: {
+    read: readPublic,
+    create: authenticated,
+    update: authenticated,
+    delete: authenticated,
+  },
+  admin: {
+    useAsTitle: 'question',
+    defaultColumns: ['question', 'category', 'sortOrder', 'isPublished'],
+    listSearchableFields: ['question'],
+    description:
+      'Frequently asked questions. Surface on different pages via the "Show on" field.',
+  },
+  fields: [
+    {
+      name: 'question',
+      type: 'text',
+      required: true,
+      validate: validateMaxLen(200),
+    },
+    {
+      name: 'answer',
+      type: 'richText',
+      required: true,
+    },
+    {
+      name: 'category',
+      type: 'select',
+      required: true,
+      defaultValue: 'general',
+      options: categoryOptions,
+    },
+    {
+      name: 'relatedProducts',
+      type: 'text',
+      admin: {
+        description:
+          'Product slugs comma-separated. Will be upgraded to relationship in Phase 4.',
+      },
+    },
+    {
+      name: 'showOn',
+      type: 'array',
+      labels: { singular: 'Surface', plural: 'Surfaces' },
+      fields: [
+        {
+          name: 'location',
+          type: 'select',
+          required: true,
+          defaultValue: 'faq_page',
+          options: locationOptions,
+        },
+      ],
+    },
+    {
+      name: 'sortOrder',
+      type: 'number',
+      defaultValue: 100,
+    },
+    {
+      name: 'isPublished',
+      type: 'checkbox',
+      defaultValue: true,
+    },
+  ],
+}
+
+export default FAQs

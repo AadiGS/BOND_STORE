@@ -29,28 +29,20 @@ export const Brand: GlobalConfig = {
     {
       name: 'logoLight',
       label: 'Logo (light backgrounds)',
-      type: 'text',
-      admin: {
-        description:
-          'Will be upgraded to upload field after Media collection is added in Phase 3.',
-      },
+      type: 'upload',
+      relationTo: 'media',
     },
     {
       name: 'logoDark',
       label: 'Logo (dark backgrounds)',
-      type: 'text',
-      admin: {
-        description:
-          'Will be upgraded to upload field after Media collection is added in Phase 3.',
-      },
+      type: 'upload',
+      relationTo: 'media',
     },
     {
       name: 'favicon',
-      type: 'text',
-      admin: {
-        description:
-          'Will be upgraded to upload field after Media collection is added in Phase 3.',
-      },
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'Square image, ideally 512x512 PNG or SVG.' },
     },
     {
       name: 'contactEmail',

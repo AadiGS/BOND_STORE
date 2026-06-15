@@ -1,0 +1,61 @@
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+import type { CollectionConfig } from 'payload'
+
+import { authenticated, readPublic } from '../access'
+
+const filename = fileURLToPath(import.meta.url)
+const dirname = path.dirname(filename)
+
+export const Media: CollectionConfig = {
+  slug: 'media',
+  labels: { singular: 'Media item', plural: 'Media' },
+  access: {
+    read: readPublic,
+    create: authenticated,
+    update: authenticated,
+    delete: authenticated,
+  },
+  admin: {
+    useAsTitle: 'alt',
+    defaultColumns: ['filename', 'alt', 'mimeType', 'filesize'],
+    description:
+      'Image and PDF uploads. Stored on local disk during development; S3 swap is wired in a later phase via env vars.',
+  },
+  upload: {
+    staticDir: path.resolve(dirname, '../public/uploads'),
+    mimeTypes: [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/svg+xml',
+      'application/pdf',
+    ],
+    imageSizes: [
+      { name: 'thumbnail', width: 200, height: 200, position: 'centre' },
+      { name: 'card', width: 600, height: 400, position: 'centre' },
+      { name: 'hero', width: 1600, height: 900, position: 'centre' },
+      { name: 'og', width: 1200, height: 630, position: 'centre' },
+    ],
+  },
+  fields: [
+    {
+      name: 'alt',
+      type: 'text',
+      required: true,
+      admin: { description: 'Required for accessibility and SEO.' },
+    },
+    {
+      name: 'caption',
+      type: 'text',
+    },
+    {
+      name: 'credit',
+      type: 'text',
+      admin: { description: 'Photographer / source credit if applicable.' },
+    },
+  ],
+}
+
+export default Media

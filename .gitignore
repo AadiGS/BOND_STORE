@@ -25,6 +25,7 @@ yarn-error.log*
 
 # local uploads / media
 /uploads
+/public/uploads
 
 # misc
 .DS_Store
