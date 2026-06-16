@@ -8,7 +8,9 @@ import sharp from 'sharp'
 
 import {
   Badges,
+  Bonds,
   FAQs,
+  Issuers,
   Media,
   Menus,
   Tags,
@@ -35,7 +37,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Tags, Badges, Team, FAQs, Menus],
+  collections: [Users, Media, Tags, Badges, Team, FAQs, Menus, Issuers, Bonds],
   globals: [Brand, Theme, Header, Footer, SEODefaults, Compliance, LegalBlocks],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
