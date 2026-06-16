@@ -60,10 +60,12 @@ export const FAQs: CollectionConfig = {
     },
     {
       name: 'relatedProducts',
-      type: 'text',
+      type: 'relationship',
+      relationTo: ['bonds', 'mutual-funds', 'other-products'],
+      hasMany: true,
       admin: {
         description:
-          'Product slugs comma-separated. Will be upgraded to relationship in Phase 4.',
+          'Polymorphic — pick one or more items from any of bonds, mutual funds, or other products.',
       },
     },
     {

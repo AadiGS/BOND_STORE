@@ -17,6 +17,7 @@ import {
 } from '../lib/bond-math'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'
+import { truncateAtWord } from '../lib/text-utils'
 
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}\d$/
 const ALLOWED_LISTINGS = ['nse', 'bse', 'both'] as const
@@ -128,9 +129,6 @@ const humanizePayoutFrequency = (f?: string): string => {
       return ''
   }
 }
-
-const truncate = (s: string, max: number): string =>
-  s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1)).trimEnd()}…`
 
 const extractIssuerId = (
   issuer: BondData['issuer'],
@@ -359,7 +357,7 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
     if (!d.metaTitle) {
       const base = `${resolvedIssuerName} Bond ${d.couponRate}% (${d.isin})`
       const full = `${base} – Yield, Rating & Maturity Details`
-      d.metaTitle = full.length <= 60 ? full : truncate(base, 60)
+      d.metaTitle = full.length <= 60 ? full : truncateAtWord(base, 60)
     }
     if (!d.metaDescription) {
       const freq = humanizePayoutFrequency(d.payoutFrequency)
@@ -381,7 +379,7 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
         d.metaDescription = full
       } else {
         const trimmed = `Explore ${resolvedIssuerName} Bond (ISIN: ${d.isin}) with ${couponPart}${ratingPart}${freqPart}yield, maturity, and risks.`
-        d.metaDescription = trimmed.length <= 160 ? trimmed : truncate(trimmed, 160)
+        d.metaDescription = trimmed.length <= 160 ? trimmed : truncateAtWord(trimmed, 160)
       }
     }
   }

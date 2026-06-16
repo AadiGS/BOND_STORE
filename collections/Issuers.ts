@@ -9,6 +9,7 @@ import { authenticated, readPublic } from '../access'
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'
+import { truncateAtWord } from '../lib/text-utils'
 
 const humanizeIssuerType = (t?: string): string => {
   switch (t) {
@@ -31,9 +32,6 @@ const humanizeIssuerType = (t?: string): string => {
   }
 }
 
-const truncate = (s: string, max: number): string =>
-  s.length <= max ? s : `${s.slice(0, Math.max(0, max - 1)).trimEnd()}…`
-
 type IssuerData = Record<string, unknown> & {
   name?: string
   issuerType?: string
@@ -51,7 +49,7 @@ const generateIssuerSEO: CollectionBeforeValidateHook = ({ data }) => {
     const full = typeHuman
       ? `${d.name} – ${typeHuman} Issuer Profile & Bonds`
       : `${d.name} – Issuer Profile & Bonds`
-    d.metaTitle = full.length <= 60 ? full : truncate(`${d.name} – Issuer Profile`, 60)
+    d.metaTitle = full.length <= 60 ? full : truncateAtWord(`${d.name} – Issuer Profile`, 60)
   }
   if (!d.metaDescription) {
     const sectorPart = d.sector ? ` in the ${d.sector} sector` : ''
@@ -63,7 +61,7 @@ const generateIssuerSEO: CollectionBeforeValidateHook = ({ data }) => {
       d.metaDescription = full
     } else {
       const trimmed = `Explore ${d.name}${sectorPart}. View credit rating and current bonds.`
-      d.metaDescription = trimmed.length <= 160 ? trimmed : truncate(trimmed, 160)
+      d.metaDescription = trimmed.length <= 160 ? trimmed : truncateAtWord(trimmed, 160)
     }
   }
   return d
