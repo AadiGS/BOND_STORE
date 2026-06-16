@@ -8,7 +8,7 @@ import type {
 } from 'payload'
 
 import { authenticated, readPublic } from '../access'
-import { validateMaxLen } from '../globals/_validators'
+import { validateCtaLabel, validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'
 import { truncateAtWord } from '../lib/text-utils'
@@ -45,14 +45,6 @@ const MANDATORY_IMPORTANT_NOTE_CATEGORIES = new Set([
 
 const humanizeProductCategory = (c?: string): string =>
   c ? PRODUCT_CATEGORY_LABELS[c] ?? '' : ''
-
-const validateCtaLabel = (value: unknown): string | true => {
-  if (typeof value !== 'string') return true
-  if (/\b(buy|purchase|order)\b/i.test(value)) {
-    return 'CTA label must not contain "buy", "purchase", or "order". Use "Enquire Now" or similar non-transactional language.'
-  }
-  return true
-}
 
 const validateImportantNotes = (
   value: unknown,

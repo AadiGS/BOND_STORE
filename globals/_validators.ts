@@ -23,3 +23,11 @@ export const validateMaxLen =
     if (value.length > max) return `Must be ${max} characters or fewer (currently ${value.length})`
     return true
   }
+
+export const validateCtaLabel: Validator = (value) => {
+  if (typeof value !== 'string') return true
+  if (/\b(buy|purchase|order)\b/i.test(value)) {
+    return 'CTA label must not contain "buy", "purchase", or "order". Use "Enquire Now" or similar non-transactional language.'
+  }
+  return true
+}

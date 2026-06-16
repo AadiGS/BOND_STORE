@@ -42,3 +42,36 @@ export const truncateAtWord = (str: string, max: number): string => {
   // Single long word; hard cut.
   return `${candidate.trimEnd()}…`
 }
+
+/**
+ * Walk a Lexical editor state JSON and return its concatenated plain text.
+ * Tolerant of unknown shapes — returns `""` rather than throwing.
+ *
+ * @example
+ *   extractPlainText({ root: { children: [{ children: [{ text: 'Hello' }] }] } })
+ *   // → 'Hello'
+ */
+export const extractPlainText = (lexical: unknown): string => {
+  if (!lexical || typeof lexical !== 'object') return ''
+  const root = (lexical as { root?: { children?: unknown[] } }).root
+  if (!root?.children) return ''
+  const parts: string[] = []
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return
+    const n = node as { text?: string; children?: unknown[] }
+    if (typeof n.text === 'string') parts.push(n.text)
+    if (Array.isArray(n.children)) n.children.forEach(walk)
+  }
+  root.children.forEach(walk)
+  return parts.join(' ').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Word count over plain text. Splits on runs of whitespace.
+ * Empty/whitespace-only input returns 0.
+ */
+export const countWords = (text: string): number => {
+  const trimmed = text.trim()
+  if (!trimmed) return 0
+  return trimmed.split(/\s+/).length
+}

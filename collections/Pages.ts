@@ -1,0 +1,241 @@
+import type {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  FieldHook,
+} from 'payload'
+
+import { authenticated, readPublishedOrAuth } from '../access'
+import { allBlocks } from '../blocks'
+import { validateMaxLen } from '../globals/_validators'
+import { logger } from '../lib/logger'
+import { slugify } from '../lib/slugify'
+import { extractPlainText, truncateAtWord } from '../lib/text-utils'
+
+const slugifyFromTitle: FieldHook = ({ value, siblingData }) => {
+  if (typeof value === 'string' && value.length > 0) return slugify(value)
+  const title = (siblingData as { title?: string } | undefined)?.title
+  if (typeof title === 'string' && title.length > 0) return slugify(title)
+  return value
+}
+
+const SITE_DEFAULT_DESCRIPTION =
+  'Satyakii Finadvisors LLP — listed bonds, mutual funds, and fixed-income solutions. Information and enquiry site.'
+
+type PageLayoutEntry = { blockType?: string; content?: unknown }
+
+type PageData = Record<string, unknown> & {
+  title?: string
+  slug?: string
+  status?: string
+  publishedAt?: string | Date | null
+  layout?: PageLayoutEntry[]
+  metaTitle?: string
+  metaDescription?: string
+}
+
+const beforeChangePage: CollectionBeforeChangeHook = ({
+  data,
+  originalDoc,
+}) => {
+  const d = data as PageData
+  if (!d) return d
+
+  if (!d.slug && typeof d.title === 'string') {
+    d.slug = slugify(d.title)
+  }
+
+  // Stamp publishedAt the first time the page transitions to published.
+  const previousStatus = (originalDoc as { status?: string } | undefined)
+    ?.status
+  if (
+    d.status === 'published' &&
+    previousStatus !== 'published' &&
+    !d.publishedAt
+  ) {
+    d.publishedAt = new Date().toISOString()
+  }
+
+  if (!d.metaTitle && d.title) {
+    d.metaTitle = truncateAtWord(`${d.title} | Satyakii Finadvisors`, 60)
+  }
+
+  if (!d.metaDescription) {
+    const firstTextBlock = Array.isArray(d.layout)
+      ? d.layout.find((b) => b?.blockType === 'text-block')
+      : undefined
+    const firstText = firstTextBlock
+      ? extractPlainText(firstTextBlock.content)
+      : ''
+    const seed = firstText || SITE_DEFAULT_DESCRIPTION
+    d.metaDescription = truncateAtWord(seed, 160)
+  }
+
+  return d
+}
+
+const logSaved: CollectionAfterChangeHook = ({ doc, operation }) => {
+  const d = doc as { title?: string; slug?: string; id?: string | number }
+  logger.info(
+    { title: d.title, slug: d.slug, id: d.id, operation },
+    'Page saved.',
+  )
+  return doc
+}
+
+const logDeleted: CollectionAfterDeleteHook = ({ doc }) => {
+  const d = doc as { title?: string; id?: string | number }
+  logger.info({ title: d.title, id: d.id }, 'Page deleted.')
+}
+
+export const Pages: CollectionConfig = {
+  slug: 'pages',
+  labels: { singular: 'Page', plural: 'Pages' },
+  access: {
+    read: readPublishedOrAuth,
+    create: authenticated,
+    update: authenticated,
+    delete: authenticated,
+  },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', 'status', 'publishedAt'],
+    listSearchableFields: ['title', 'slug'],
+    group: 'Content',
+    description:
+      'Page builder. Add and reorder blocks under the Layout tab; the frontend renders them top-to-bottom.',
+  },
+  hooks: {
+    beforeChange: [beforeChangePage],
+    afterChange: [logSaved],
+    afterDelete: [logDeleted],
+  },
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      required: true,
+      admin: { description: 'Page title for the admin and browser tab.' },
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      required: true,
+      unique: true,
+      index: true,
+      hooks: { beforeChange: [slugifyFromTitle] },
+      admin: { description: 'Auto-generated from title on save.' },
+    },
+    {
+      name: 'status',
+      type: 'select',
+      required: true,
+      defaultValue: 'draft',
+      options: [
+        { label: 'Draft', value: 'draft' },
+        { label: 'Published', value: 'published' },
+        { label: 'Archived', value: 'archived' },
+      ],
+    },
+    {
+      name: 'publishedAt',
+      type: 'date',
+      admin: {
+        readOnly: true,
+        description:
+          'Auto-populated the first time the page transitions to published.',
+      },
+    },
+    {
+      name: 'pageOutline',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: {
+          Field: '/components/admin/PageOutline#PageOutline',
+        },
+      },
+    },
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Layout',
+          fields: [
+            {
+              name: 'layout',
+              type: 'blocks',
+              blocks: allBlocks,
+              admin: {
+                description:
+                  'Drag blocks in, configure each, reorder by dragging. Order here equals top-to-bottom render order on the page.',
+              },
+            },
+          ],
+        },
+        {
+          label: 'SEO',
+          fields: [
+            {
+              name: 'metaTitle',
+              type: 'text',
+              validate: validateMaxLen(60),
+              admin: {
+                description:
+                  'Auto-generated. Override if needed. Hard cap 60 chars.',
+              },
+            },
+            {
+              name: 'metaDescription',
+              type: 'textarea',
+              validate: validateMaxLen(160),
+              admin: {
+                description:
+                  'Auto-generated from the first Text Block. Override if needed. Hard cap 160 chars.',
+              },
+            },
+            { name: 'ogImage', type: 'upload', relationTo: 'media' },
+            { name: 'noIndex', type: 'checkbox', defaultValue: false },
+            { name: 'canonicalUrl', type: 'text' },
+          ],
+        },
+        {
+          label: 'Settings',
+          fields: [
+            {
+              name: 'showInNavigation',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  "If true, this page can be referenced in the Header global's nav items by slug.",
+              },
+            },
+            {
+              name: 'requiresAuthentication',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'Not used in v1 since site has no user login. Reserved for future.',
+              },
+            },
+            {
+              name: 'redirectFromSlugs',
+              type: 'array',
+              labels: { singular: 'Old slug', plural: 'Old slugs' },
+              admin: {
+                description:
+                  'Slugs that should 301-redirect to this page. Useful when renaming pages.',
+              },
+              fields: [{ name: 'oldSlug', type: 'text', required: true }],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+export default Pages
