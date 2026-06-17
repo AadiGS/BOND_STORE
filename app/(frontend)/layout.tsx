@@ -6,6 +6,8 @@ import { CookieBanner } from '@/components/cookie/CookieBanner'
 import { CookieConsentProvider } from '@/components/cookie/cookie-consent-context'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
+import { CompareBar } from '@/components/product/CompareBar'
+import { CompareProvider } from '@/components/product/compare-context'
 import { getPayloadClient } from '@/lib/payload'
 import { getThemeTokens, themeToCssVars } from '@/lib/theme'
 
@@ -99,11 +101,14 @@ export default async function FrontendLayout({
         className="min-h-screen bg-background text-foreground antialiased"
       >
         <CookieConsentProvider>
-          <Header />
-          <main className="min-h-[60vh]">{children}</main>
-          <Footer />
-          <CookieBanner {...cookieLabels} />
-          <GA4Loader />
+          <CompareProvider>
+            <Header />
+            <main className="min-h-[60vh]">{children}</main>
+            <Footer />
+            <CompareBar />
+            <CookieBanner {...cookieLabels} />
+            <GA4Loader />
+          </CompareProvider>
         </CookieConsentProvider>
       </body>
     </html>

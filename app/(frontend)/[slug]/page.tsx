@@ -11,6 +11,8 @@ const RESERVED_SLUGS = new Set([
   'insights',
   'enquire',
   'thank-you',
+  'compare',
+  'sandbox',
   'home',
   // legal routes have dedicated React pages
   'privacy-policy',

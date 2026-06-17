@@ -211,6 +211,48 @@ async function seedBonds() {
     accruedInterestComputed?: number | null
   }>
 
+  // Ensure tags + badges exist for showcase.
+  async function ensureTag(slug: string, name: string, appliesTo: string) {
+    const found = await payload.find({
+      collection: 'tags',
+      where: { slug: { equals: slug } },
+      limit: 1,
+    })
+    if (found.totalDocs > 0 && found.docs[0]) return found.docs[0].id
+    const c = await create({
+      collection: 'tags',
+      data: { slug, name, appliesTo, sortOrder: 10 },
+    })
+    return c.id
+  }
+  async function ensureBadge(name: string, label: string, appliesTo: string) {
+    const found = await payload.find({
+      collection: 'badges',
+      where: { name: { equals: name } },
+      limit: 1,
+    })
+    if (found.totalDocs > 0 && found.docs[0]) return found.docs[0].id
+    const c = await create({
+      collection: 'badges',
+      data: {
+        name,
+        label,
+        appliesTo,
+        sortOrder: 10,
+        color: '#FFFFFF',
+        bgColor: '#DC2626',
+      },
+    })
+    return c.id
+  }
+
+  const featuredTagId = await ensureTag('featured', 'Featured', 'bonds')
+  const closingSoonBadgeId = await ensureBadge(
+    'closing-soon',
+    'Closing Soon',
+    'bonds',
+  )
+
   const issuerIdBySlug = new Map<string, string | number>()
 
   for (const issuer of issuers) {
@@ -255,9 +297,18 @@ async function seedBonds() {
     const { issuerSlug: _drop, ...bondPayload } = bond
     void _drop
 
+    // Apply showcase tags/badges per the spec's seed instructions.
+    const extras: Record<string, unknown> = {}
+    if (bond.isin === 'INE414G07AZ3') {
+      extras.tags = [featuredTagId]
+    }
+    if (bond.isin === 'INE148I07HK7') {
+      extras.badges = [closingSoonBadgeId]
+    }
+
     const created = await create({
       collection: 'bonds',
-      data: { ...bondPayload, issuer: issuerId },
+      data: { ...bondPayload, ...extras, issuer: issuerId },
     })
     logger.info(
       {
