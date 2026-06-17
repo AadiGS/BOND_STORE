@@ -270,9 +270,11 @@ export function MFCard({ mf, compliance, variant = 'listing', className }: Props
         scheme-related documents carefully.
       </p>
 
-      <div className="mt-4">
-        <EnquireButton productSlug={mf.slug} productType="mf" />
-      </div>
+      {isHero ? null : (
+        <div className="mt-4">
+          <EnquireButton productSlug={mf.slug} productType="mf" />
+        </div>
+      )}
 
       {arnLine ? (
         <p className="mt-3 text-[0.65rem] leading-relaxed text-muted">{arnLine}</p>

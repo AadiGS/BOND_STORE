@@ -354,15 +354,17 @@ export function BondCard({
         </span>
       </div>
 
-      {/* CTAs */}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <EnquireButton
-          productSlug={bond.slug}
-          productType="bond"
-          className="flex-1 sm:flex-initial"
-        />
-        <AddToCompareButton isin={bond.isin} />
-      </div>
+      {/* CTAs — suppressed on detail-hero, where the page renders its own action row. */}
+      {isHero ? null : (
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <EnquireButton
+            productSlug={bond.slug}
+            productType="bond"
+            className="flex-1 sm:flex-initial"
+          />
+          <AddToCompareButton isin={bond.isin} />
+        </div>
+      )}
 
       {/* Compliance line */}
       {compliancyLine ? (
