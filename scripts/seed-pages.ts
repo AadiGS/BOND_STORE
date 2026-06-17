@@ -362,10 +362,10 @@ async function seedPages() {
       ],
     },
     { slug: 'disclaimers', title: 'Disclaimers', layout: [placeholderLegalCopy('Disclaimers')] },
-    { slug: 'privacy', title: 'Privacy Policy', layout: [placeholderLegalCopy('Privacy Policy')] },
+    { slug: 'privacy-policy', title: 'Privacy Policy', layout: [placeholderLegalCopy('Privacy Policy')] },
     { slug: 'terms', title: 'Terms of Service', layout: [placeholderLegalCopy('Terms of Service')] },
-    { slug: 'cookies', title: 'Cookie Policy', layout: [placeholderLegalCopy('Cookie Policy')] },
-    { slug: 'grievance', title: 'Grievance Redressal', layout: [placeholderLegalCopy('Grievance Redressal')] },
+    { slug: 'cookie-policy', title: 'Cookie Policy', layout: [placeholderLegalCopy('Cookie Policy')] },
+    { slug: 'grievance-redressal', title: 'Grievance Redressal', layout: [placeholderLegalCopy('Grievance Redressal')] },
   ]
 
   for (const page of pages) {

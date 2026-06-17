@@ -42,7 +42,10 @@ export const Theme: GlobalConfig = {
         { label: 'Playfair', value: 'playfair' },
         { label: 'Manrope', value: 'manrope' },
       ],
-      admin: { description: 'Font for headings. Loaded from Google Fonts.' },
+      admin: {
+        description:
+          'Font for headings. Loaded from Google Fonts. Note: changing fonts requires a small code update by your developer due to web font optimization. Contact your dev to switch.',
+      },
     },
     {
       name: 'fontBody',
@@ -55,7 +58,10 @@ export const Theme: GlobalConfig = {
         { label: 'DM Sans', value: 'dm-sans' },
         { label: 'System', value: 'system' },
       ],
-      admin: { description: 'Font for body text.' },
+      admin: {
+        description:
+          'Font for body text. Note: changing fonts requires a small code update by your developer due to web font optimization. Contact your dev to switch.',
+      },
     },
     {
       name: 'borderRadius',

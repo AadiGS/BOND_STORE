@@ -1,15 +1,29 @@
-export default function HomePage() {
+import type { Metadata } from 'next'
+
+import { HeroBlock } from '@/components/blocks/HeroBlock'
+import { BlockRenderer } from '@/components/shared/BlockRenderer'
+import { getPageBySlug } from '@/lib/pages'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const page = await getPageBySlug('home')
+  if (!page) return {}
+  return {
+    title: page.metaTitle,
+    description: page.metaDescription,
+  }
+}
+
+export default async function HomePage() {
+  const page = await getPageBySlug('home')
+  if (page?.layout && page.layout.length > 0) {
+    return <BlockRenderer layout={page.layout} />
+  }
   return (
-    <main className="mx-auto max-w-2xl px-6 py-24">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Satyakii Finadvisors
-      </h1>
-      <p className="mt-4 text-muted-foreground">
-        Phase 1 scaffold. Public site coming soon.
-      </p>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Admin panel at <code>/admin</code>.
-      </p>
-    </main>
+    <HeroBlock
+      headline="Welcome to Satyakii Finadvisors"
+      subheadline="Independent advisory for bonds, mutual funds, and fixed-income solutions. Site content is being prepared — please come back soon."
+      alignment="center"
+      ctaPrimary={{ enabled: true, label: 'Enquire Now', link: '/enquire' }}
+    />
   )
 }
