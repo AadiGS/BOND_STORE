@@ -193,6 +193,47 @@ async function seedOtherProducts() {
     )
   }
 
+  // Showcase tag
+  async function ensureTag(slug: string, name: string, appliesTo: string, sortOrder: number) {
+    const found = await payload.find({
+      collection: 'tags',
+      where: { slug: { equals: slug } },
+      limit: 1,
+    })
+    if (found.totalDocs > 0 && found.docs[0]) return found.docs[0].id
+    const c = await create({
+      collection: 'tags',
+      data: { slug, name, appliesTo, sortOrder },
+    })
+    return c.id
+  }
+
+  const featuredTagId = await ensureTag('featured', 'Featured', 'all', 10)
+
+  async function applyTag(slug: string, tagId: string | number) {
+    const found = await payload.find({
+      collection: 'other-products',
+      where: { slug: { equals: slug } },
+      limit: 1,
+    })
+    if (found.totalDocs === 0 || !found.docs[0]) return
+    const current = (found.docs[0].tags as Array<{ id?: string | number } | string | number> | undefined) ?? []
+    const ids = current
+      .map((t) => (typeof t === 'object' && t ? t.id : t))
+      .filter((id): id is string | number => id !== undefined)
+    if (ids.includes(tagId)) return
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (payload.update as (a: any) => Promise<unknown>)({
+      collection: 'other-products',
+      id: found.docs[0].id,
+      data: { tags: [...ids, tagId] },
+      overrideAccess: true,
+    })
+    logger.info({ slug, tagId }, 'Applied tag to product.')
+  }
+
+  await applyTag('state-bank-of-india-fixed-deposit', featuredTagId)
+
   logger.info(
     { products: products.length },
     'Other products seed complete.',

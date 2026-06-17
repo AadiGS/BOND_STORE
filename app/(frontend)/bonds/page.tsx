@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { BondCard } from '@/components/product/BondCard'
+import { BondsFeaturedTagSections } from '@/components/product/BondsFeaturedTagSections'
 import { BondsFilterSidebar } from '@/components/product/BondsFilterSidebar'
 import { BondsToolbar } from '@/components/product/BondsToolbar'
 import { Container } from '@/components/shared/Container'
@@ -91,6 +92,8 @@ export default async function BondsListingPage({ searchParams }: Props) {
           </p>
         </Container>
       </Section>
+
+      <BondsFeaturedTagSections />
 
       <Section pad="md">
         <Container>
