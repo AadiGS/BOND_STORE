@@ -366,6 +366,185 @@ async function seedPages() {
     { slug: 'terms', title: 'Terms of Service', layout: [placeholderLegalCopy('Terms of Service')] },
     { slug: 'cookie-policy', title: 'Cookie Policy', layout: [placeholderLegalCopy('Cookie Policy')] },
     { slug: 'grievance-redressal', title: 'Grievance Redressal', layout: [placeholderLegalCopy('Grievance Redressal')] },
+    {
+      slug: 'mutual-funds',
+      title: 'Mutual Funds',
+      layout: [
+        {
+          blockType: 'hero',
+          headline: 'Mutual Funds with Satyakii',
+          subheadline:
+            'We help you choose mutual fund schemes from leading AMCs for SIP and lumpsum investing. Personalised guidance for first-time investors and seasoned portfolios.',
+          backgroundOverlay: 'gradient_dark',
+          alignment: 'left',
+          ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire?type=mutual_fund' },
+          showStats: false,
+        },
+        {
+          blockType: 'two-column',
+          leftContent: {
+            type: 'text',
+            text: lexicalParagraphs([
+              'Why work with us for mutual funds:',
+              '• Direct plans wherever available — lower expense ratios than regular plans.',
+              '• Schemes from 25+ AMCs covering equity, hybrid, and debt categories.',
+              '• Goal-aligned advice. We do not chase commissions; we chase fit.',
+              '• Offline transaction support through our partner platform — no app to learn.',
+            ]),
+          },
+          rightContent: { type: 'text', text: lexicalParagraphs([
+            'Past performance is historical and not indicative of future returns. Mutual fund investments are subject to market risks. Read all scheme-related documents carefully before investing.',
+          ]) },
+          columnRatio: '60_40',
+          verticalAlignment: 'top',
+        },
+        {
+          blockType: 'stats-counters',
+          headline: 'At a glance',
+          stats: [
+            { value: '200', suffix: '+', label: 'Schemes covered' },
+            { value: '25', suffix: '+', label: 'AMCs' },
+            { value: 'Direct', label: 'Plans available' },
+          ],
+          layout: 'grid_3',
+          animate: true,
+        },
+        {
+          blockType: 'cta-banner',
+          headline: 'Have a goal in mind?',
+          subheadline: "Tell us about it and we'll suggest a fit.",
+          textColor: 'light',
+          alignment: 'center',
+          ctaPrimary: {
+            enabled: true,
+            label: 'Enquire Now',
+            link: '/enquire?type=mutual_fund',
+            style: 'solid',
+          },
+        },
+      ],
+    },
+    {
+      slug: 'pre-ipo',
+      title: 'Pre-IPO Equity',
+      layout: [
+        {
+          blockType: 'hero',
+          headline: 'Pre-IPO Equity',
+          subheadline: 'Late-stage private equity access for accredited investors.',
+          backgroundOverlay: 'gradient_dark',
+          alignment: 'left',
+          ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire?type=other_product' },
+          showStats: false,
+        },
+        {
+          blockType: 'two-column',
+          leftContent: {
+            type: 'text',
+            text: lexicalParagraphs([
+              'What pre-IPO investing means:',
+              'You buy equity in a company that is privately held but expected to list publicly within 6–24 months (sometimes longer). The deal flow typically comes via brokers, ESOP secondaries, or private placements.',
+              'The thesis is that listing creates a price discovery event that may unlock value above the entry valuation. The reality is that listings can be delayed, valuations can be cut, and liquidity until then is essentially zero.',
+            ]),
+          },
+          rightContent: { type: 'text', text: lexicalParagraphs(['']) },
+          columnRatio: '60_40',
+          verticalAlignment: 'top',
+        },
+        {
+          blockType: 'text-block',
+          content: lexicalParagraphs([
+            'Important — pre-IPO is high-risk:',
+            'High ticket size — typically ₹25 Lakh and above per opportunity.',
+            'Illiquid until a listing event; expect 6–24 months lock-up, sometimes longer.',
+            'Valuations are private and indicative; mark-to-market is not standardized.',
+            'Suitable only for investors with capacity to absorb a full loss of capital. Treat any indicative IRR or "expected return" claim with skepticism — pre-IPO is closer to venture capital than to listed equity.',
+          ]),
+          width: 'medium',
+          alignment: 'left',
+        },
+        {
+          blockType: 'cta-banner',
+          headline: 'Discuss a pre-IPO opportunity',
+          subheadline: 'Share your accreditation context and we will share what we have.',
+          textColor: 'light',
+          alignment: 'center',
+          ctaPrimary: {
+            enabled: true,
+            label: 'Enquire Now',
+            link: '/enquire?type=other_product',
+            style: 'solid',
+          },
+        },
+      ],
+    },
+    {
+      slug: 'more-products',
+      title: 'Other Products',
+      layout: [
+        {
+          blockType: 'hero',
+          headline: 'Other Products We Offer',
+          subheadline:
+            'Beyond bonds and mutual funds, we help with the rest of your financial life.',
+          backgroundOverlay: 'gradient_dark',
+          alignment: 'left',
+          ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire?type=other_product' },
+          showStats: false,
+        },
+        {
+          blockType: 'two-column',
+          leftContent: {
+            type: 'text',
+            text: lexicalParagraphs([
+              'Fixed Deposits',
+              'Curated FDs from leading banks and NBFCs. Indicative rates and DICGC coverage explained clearly before you commit.',
+            ]),
+          },
+          rightContent: {
+            type: 'text',
+            text: lexicalParagraphs([
+              'Insurance',
+              'Term life, health, and general insurance from partner insurers. We help you compare structure, exclusions, and claim records before choosing.',
+            ]),
+          },
+          columnRatio: '50_50',
+          verticalAlignment: 'top',
+        },
+        {
+          blockType: 'two-column',
+          leftContent: {
+            type: 'text',
+            text: lexicalParagraphs([
+              'Loans',
+              'Home, mortgage, and business loans through partner lenders. Indicative rates only — final terms always at the lender\'s discretion.',
+            ]),
+          },
+          rightContent: {
+            type: 'text',
+            text: lexicalParagraphs([
+              'Estate Planning',
+              'Succession structuring, wills, and trust setups with empanelled advisors. A future-self gift, especially for HNI portfolios.',
+            ]),
+          },
+          columnRatio: '50_50',
+          verticalAlignment: 'top',
+        },
+        {
+          blockType: 'cta-banner',
+          headline: 'Not sure which fits?',
+          subheadline: 'Share a quick note about what you need.',
+          textColor: 'light',
+          alignment: 'center',
+          ctaPrimary: {
+            enabled: true,
+            label: 'Enquire Now',
+            link: '/enquire?type=other_product',
+            style: 'solid',
+          },
+        },
+      ],
+    },
   ]
 
   for (const page of pages) {

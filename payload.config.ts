@@ -32,6 +32,7 @@ import {
   Header,
   LegalBlocks,
   SEODefaults,
+  SiteSettings,
   Theme,
 } from './globals'
 
@@ -72,6 +73,7 @@ export default buildConfig({
     Compliance,
     LegalBlocks,
     EmailSettings,
+    SiteSettings,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

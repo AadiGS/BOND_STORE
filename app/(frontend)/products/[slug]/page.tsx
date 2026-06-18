@@ -15,6 +15,7 @@ import {
   getProductBySlug,
   PRODUCT_CATEGORY_LABEL,
 } from '@/lib/products-query'
+import { getSiteSettings } from '@/lib/site-settings'
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -29,6 +30,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
+  const settings = await getSiteSettings()
+  if (!settings.otherProductsListingEnabled) return []
   const slugs = await getAllProductSlugs()
   return slugs.map((slug) => ({ slug }))
 }
@@ -52,6 +55,9 @@ const enforceIndicative = (s: string | undefined): string => {
 }
 
 export default async function ProductDetailPage({ params }: Params) {
+  const settings = await getSiteSettings()
+  if (!settings.otherProductsListingEnabled) notFound()
+
   const { slug } = await params
   const product = await getProductBySlug(slug)
   if (!product) notFound()

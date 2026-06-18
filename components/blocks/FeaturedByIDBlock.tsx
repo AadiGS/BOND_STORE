@@ -5,6 +5,7 @@ import { Container } from '@/components/shared/Container'
 import { Section } from '@/components/shared/Section'
 import { getCompliance } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
+import { getSiteSettings } from '@/lib/site-settings'
 
 type Ref =
   | string
@@ -104,10 +105,15 @@ export async function FeaturedByIDBlock(props: FeaturedByIDBlockProps) {
   const orderedMfs = orderById(mfsFetched, collectIds(mfsRefs))
   const orderedOther = orderById(otherFetched, collectIds(otherRefs))
 
+  const settings = await getSiteSettings()
   const items: Picked[] = [
     ...orderedBonds.map((doc) => ({ kind: 'bond' as const, doc })),
-    ...orderedMfs.map((doc) => ({ kind: 'mf' as const, doc })),
-    ...orderedOther.map((doc) => ({ kind: 'other' as const, doc })),
+    ...(settings.featuredBlocksRenderMF
+      ? orderedMfs.map((doc) => ({ kind: 'mf' as const, doc }))
+      : []),
+    ...(settings.featuredBlocksRenderOtherProducts
+      ? orderedOther.map((doc) => ({ kind: 'other' as const, doc }))
+      : []),
   ]
 
   if (items.length === 0) return null

@@ -5,6 +5,7 @@ import { Container } from '@/components/shared/Container'
 import { Section } from '@/components/shared/Section'
 import { getCompliance } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
+import { getSiteSettings } from '@/lib/site-settings'
 
 type TagRef =
   | string
@@ -77,6 +78,18 @@ export async function FeaturedByTagBlock(props: FeaturedByTagBlockProps) {
   const collection = COLLECTION_BY_SOURCE[source]
   const tag = tagId(props.tag)
   if (!collection || tag === undefined) return null
+
+  const settings = await getSiteSettings()
+  // Silently hide the entire block when the source collection is gated off.
+  if (collection === 'mutual-funds' && !settings.featuredBlocksRenderMF) {
+    return null
+  }
+  if (
+    collection === 'other-products' &&
+    !settings.featuredBlocksRenderOtherProducts
+  ) {
+    return null
+  }
 
   const limit = props.maxItems ?? 6
   const sort =

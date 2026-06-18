@@ -3,12 +3,19 @@ import Link from 'next/link'
 
 import { OtherProductCard } from '@/components/product/OtherProductCard'
 import { ProductsFilterSidebar } from '@/components/product/ProductsFilterSidebar'
+import { BlockRenderer } from '@/components/shared/BlockRenderer'
 import { Container } from '@/components/shared/Container'
+import { MarketingFallback } from '@/components/shared/MarketingFallback'
 import { Section } from '@/components/shared/Section'
+import { getPageBySlug } from '@/lib/pages'
 import {
   PRODUCT_CATEGORY_LABEL,
   queryProducts,
 } from '@/lib/products-query'
+import { getSiteSettings } from '@/lib/site-settings'
+
+// Always SSR — admin edits to the `more-products` Page show up without a redeploy.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Other Products | Satyakii Finadvisors',
@@ -24,6 +31,30 @@ type Props = {
 }
 
 export default async function ProductsListingPage({ searchParams }: Props) {
+  const settings = await getSiteSettings()
+
+  if (!settings.otherProductsListingEnabled) {
+    const marketingPage = await getPageBySlug('more-products')
+    if (marketingPage?.layout && marketingPage.layout.length > 0) {
+      return <BlockRenderer layout={marketingPage.layout} />
+    }
+    return (
+      <MarketingFallback
+        eyebrow="Other Products"
+        headline="Other Products We Offer"
+        subheadline="Beyond bonds and mutual funds, we help with the rest of your financial life — fixed deposits, insurance, loans, and estate planning."
+        bullets={[
+          'Fixed deposits from leading banks and NBFCs.',
+          'Term life, health and general insurance — multiple insurers.',
+          'Home, mortgage, and business loans through partner lenders.',
+          'Estate planning and succession structuring with empanelled advisors.',
+        ]}
+        enquireType="other"
+        footnote="Rates and terms shown elsewhere on the site, when present, are indicative. Eligibility and final terms are at the discretion of each provider."
+      />
+    )
+  }
+
   const sp = await searchParams
   const get = (k: string) => (Array.isArray(sp[k]) ? sp[k]?.[0] : sp[k]) as string | undefined
   const category = parseCsv(get('category'))
@@ -31,7 +62,6 @@ export default async function ProductsListingPage({ searchParams }: Props) {
 
   const { docs } = await queryProducts({ category, provider })
 
-  // Collect distinct providers for filter sidebar (always from all products, not filtered set).
   const allRes = await queryProducts({})
   const providerSet = new Set<string>()
   for (const p of allRes.docs) {
@@ -40,7 +70,6 @@ export default async function ProductsListingPage({ searchParams }: Props) {
   }
   const providers = Array.from(providerSet).sort()
 
-  // Group by category, preserve sortBy listingPriority within each.
   const groups = new Map<string, typeof docs>()
   for (const p of docs) {
     const cat = (p.productCategory as string) || 'other'

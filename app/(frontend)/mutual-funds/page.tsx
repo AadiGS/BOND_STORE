@@ -4,7 +4,9 @@ import Link from 'next/link'
 import { MFCard } from '@/components/product/MFCard'
 import { MFsFilterSidebar } from '@/components/product/MFsFilterSidebar'
 import { MFsToolbar } from '@/components/product/MFsToolbar'
+import { BlockRenderer } from '@/components/shared/BlockRenderer'
 import { Container } from '@/components/shared/Container'
+import { MarketingFallback } from '@/components/shared/MarketingFallback'
 import { Section } from '@/components/shared/Section'
 import { getCompliance } from '@/lib/bonds-query'
 import {
@@ -12,6 +14,11 @@ import {
   queryMFs,
   type MFsQuery,
 } from '@/lib/mfs-query'
+import { getPageBySlug } from '@/lib/pages'
+import { getSiteSettings } from '@/lib/site-settings'
+
+// Always SSR — admin edits to the `mutual-funds` Page show up without a redeploy.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Mutual Funds | Satyakii Finadvisors',
@@ -52,6 +59,32 @@ type Props = {
 
 export default async function MutualFundsListingPage({ searchParams }: Props) {
   const sp = await searchParams
+  const settings = await getSiteSettings()
+
+  // Catalog disabled → marketing page OR static fallback
+  if (!settings.mutualFundsListingEnabled) {
+    const marketingPage = await getPageBySlug('mutual-funds')
+    if (marketingPage?.layout && marketingPage.layout.length > 0) {
+      return <BlockRenderer layout={marketingPage.layout} />
+    }
+    return (
+      <MarketingFallback
+        eyebrow="Mutual Funds"
+        headline="Mutual Funds with Satyakii"
+        subheadline="We help you choose mutual fund schemes from leading AMCs for SIP and lumpsum investing. Personalised guidance for first-time investors and seasoned portfolios."
+        bullets={[
+          'Direct plans wherever available — lower expense ratios.',
+          'Schemes from 25+ AMCs covering equity, hybrid, and debt.',
+          'Goal-aligned advice, not commission-driven recommendations.',
+          'Offline transaction support through our partner platform.',
+        ]}
+        enquireType="mf"
+        footnote="Returns shown elsewhere on the site, when present, are indicative and historical. Mutual fund investments are subject to market risks."
+      />
+    )
+  }
+
+  // Catalog enabled → listing
   const query = buildQuery(sp)
   const [{ docs, totalDocs, totalPages, page }, compliance, amcs] =
     await Promise.all([queryMFs(query), getCompliance(), getAllAMCs()])

@@ -18,6 +18,7 @@ import {
   getStandardMFDisclaimer,
   queryMFs,
 } from '@/lib/mfs-query'
+import { getSiteSettings } from '@/lib/site-settings'
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -32,6 +33,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
+  const settings = await getSiteSettings()
+  if (!settings.mutualFundsListingEnabled) return []
   const slugs = await getAllMFSlugs()
   return slugs.map((slug) => ({ slug }))
 }
@@ -43,6 +46,9 @@ const SEVERITY: Record<string, { dot: string; label: string }> = {
 }
 
 export default async function MFDetailPage({ params }: Params) {
+  const settings = await getSiteSettings()
+  if (!settings.mutualFundsListingEnabled) notFound()
+
   const { slug } = await params
   const mf = await getMFBySlug(slug)
   if (!mf) notFound()
