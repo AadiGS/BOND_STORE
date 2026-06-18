@@ -6,6 +6,8 @@ import { CookieBanner } from '@/components/cookie/CookieBanner'
 import { CookieConsentProvider } from '@/components/cookie/cookie-consent-context'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
+import { EnquireModal } from '@/components/lead/EnquireModal'
+import { EnquiryModalProvider } from '@/components/lead/enquiry-modal-context'
 import { CompareBar } from '@/components/product/CompareBar'
 import { CompareProvider } from '@/components/product/compare-context'
 import { getPayloadClient } from '@/lib/payload'
@@ -27,6 +29,12 @@ type LegalBlocks = {
     customizeLabel?: string
     saveLabel?: string
   }
+  enquiryFormConsent?: {
+    contactConsent?: string
+    marketingConsent?: string
+    whatsappConsent?: string
+    ageConfirmation?: string
+  }
 }
 
 const COOKIE_FALLBACKS = {
@@ -38,22 +46,42 @@ const COOKIE_FALLBACKS = {
   saveLabel: 'Save Preferences',
 }
 
-async function getCookieLabels() {
+const CONSENT_FALLBACKS = {
+  contactConsent:
+    'I consent to Satyakii Finadvisors LLP storing and using my contact details to respond to my enquiry. I understand I can withdraw this consent at any time.',
+  marketingConsent:
+    "I'd like to receive updates about new bonds and offers (optional).",
+  whatsappConsent: 'Send me updates on WhatsApp (optional).',
+  ageConfirmation: 'I confirm I am 18 years of age or older.',
+}
+
+async function getLegalLabels() {
   try {
     const payload = await getPayloadClient()
     const lb = (await payload.findGlobal({
       slug: 'legal-blocks',
     })) as LegalBlocks
     const c = lb.cookieBanner ?? {}
+    const e = lb.enquiryFormConsent ?? {}
     return {
-      bannerText: c.bannerText ?? COOKIE_FALLBACKS.bannerText,
-      acceptAllLabel: c.acceptAllLabel ?? COOKIE_FALLBACKS.acceptAllLabel,
-      rejectAllLabel: c.rejectAllLabel ?? COOKIE_FALLBACKS.rejectAllLabel,
-      customizeLabel: c.customizeLabel ?? COOKIE_FALLBACKS.customizeLabel,
-      saveLabel: c.saveLabel ?? COOKIE_FALLBACKS.saveLabel,
+      cookie: {
+        bannerText: c.bannerText ?? COOKIE_FALLBACKS.bannerText,
+        acceptAllLabel: c.acceptAllLabel ?? COOKIE_FALLBACKS.acceptAllLabel,
+        rejectAllLabel: c.rejectAllLabel ?? COOKIE_FALLBACKS.rejectAllLabel,
+        customizeLabel: c.customizeLabel ?? COOKIE_FALLBACKS.customizeLabel,
+        saveLabel: c.saveLabel ?? COOKIE_FALLBACKS.saveLabel,
+      },
+      consent: {
+        contactConsent: e.contactConsent ?? CONSENT_FALLBACKS.contactConsent,
+        marketingConsent:
+          e.marketingConsent ?? CONSENT_FALLBACKS.marketingConsent,
+        whatsappConsent: e.whatsappConsent ?? CONSENT_FALLBACKS.whatsappConsent,
+        ageConfirmation:
+          e.ageConfirmation ?? CONSENT_FALLBACKS.ageConfirmation,
+      },
     }
   } catch {
-    return COOKIE_FALLBACKS
+    return { cookie: COOKIE_FALLBACKS, consent: CONSENT_FALLBACKS }
   }
 }
 
@@ -92,7 +120,7 @@ export default async function FrontendLayout({
 }) {
   const theme = await getThemeTokens()
   const themeVars = themeToCssVars(theme)
-  const cookieLabels = await getCookieLabels()
+  const labels = await getLegalLabels()
 
   return (
     <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
@@ -102,12 +130,15 @@ export default async function FrontendLayout({
       >
         <CookieConsentProvider>
           <CompareProvider>
-            <Header />
-            <main className="min-h-[60vh]">{children}</main>
-            <Footer />
-            <CompareBar />
-            <CookieBanner {...cookieLabels} />
-            <GA4Loader />
+            <EnquiryModalProvider>
+              <Header />
+              <main className="min-h-[60vh]">{children}</main>
+              <Footer />
+              <CompareBar />
+              <EnquireModal consentLabels={labels.consent} />
+              <CookieBanner {...labels.cookie} />
+              <GA4Loader />
+            </EnquiryModalProvider>
           </CompareProvider>
         </CookieConsentProvider>
       </body>

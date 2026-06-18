@@ -106,6 +106,72 @@ export const LegalBlocks: GlobalConfig = {
             },
           ],
         },
+        {
+          label: 'Thank You Page',
+          description:
+            'Copy shown on /thank-you after an enquiry is submitted. Use {{responseTimelineDays}} placeholder to inject the timeline from the Compliance global.',
+          fields: [
+            {
+              name: 'thankYouPage',
+              type: 'group',
+              label: 'Thank You Page Copy',
+              fields: [
+                {
+                  name: 'headline',
+                  type: 'text',
+                  defaultValue: 'Thank you for your enquiry',
+                },
+                {
+                  name: 'subheading',
+                  type: 'textarea',
+                  defaultValue:
+                    'Our team will contact you within {{responseTimelineDays}} working days.',
+                  admin: {
+                    description:
+                      'Use {{responseTimelineDays}} to inject the timeline from the Compliance global.',
+                  },
+                },
+                {
+                  name: 'additionalMessage',
+                  type: 'textarea',
+                  admin: {
+                    description:
+                      'Optional extra paragraph shown below the subheading.',
+                  },
+                },
+                {
+                  name: 'whatsappLabel',
+                  type: 'text',
+                  defaultValue: 'Message on WhatsApp',
+                },
+                {
+                  name: 'callLabel',
+                  type: 'text',
+                  defaultValue: 'Call us',
+                  admin: {
+                    description:
+                      "Label for the call button. The phone number is appended automatically (e.g. 'Call us +91…').",
+                  },
+                },
+                {
+                  name: 'browseBondsLabel',
+                  type: 'text',
+                  defaultValue: 'Browse bonds',
+                },
+                {
+                  name: 'browseMFsLabel',
+                  type: 'text',
+                  defaultValue: 'Browse mutual funds',
+                },
+                {
+                  name: 'backHomeLabel',
+                  type: 'text',
+                  defaultValue: 'Back home',
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
   ],
