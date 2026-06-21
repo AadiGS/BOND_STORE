@@ -9,6 +9,7 @@ import {
 } from '@/lib/lead-normalize'
 import { logger } from '@/lib/logger'
 import { getPayloadClient } from '@/lib/payload'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 
 const PRODUCT_TYPE = z.enum([
   'bond',
@@ -62,24 +63,16 @@ const Schema = z.object({
   consentWhatsappGiven: z.boolean().optional(),
   ageConfirmed: z.literal(true),
   turnstileToken: z.string().optional(),
+  // Honeypot field — hidden in the rendered form via CSS. Bots that
+  // blindly fill every input set this; humans never see or touch it.
+  // Optional string so legacy clients without the field still validate.
+  websiteUrl: z.string().optional(),
 })
 
-/* ─── simple in-memory rate limit: max 3 per IP per 10 min ─── */
-const WINDOW_MS = 10 * 60 * 1000
-const MAX_HITS = 3
-const ipHits: Map<string, number[]> = new Map()
-
-const rateLimit = (ip: string): { ok: boolean; retryAfterSec?: number } => {
-  const now = Date.now()
-  const hits = (ipHits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS)
-  if (hits.length >= MAX_HITS) {
-    const oldest = hits[0]!
-    return { ok: false, retryAfterSec: Math.ceil((WINDOW_MS - (now - oldest)) / 1000) }
-  }
-  hits.push(now)
-  ipHits.set(ip, hits)
-  return { ok: true }
-}
+/* Rate limit: max 3 per IP per 10 minutes. Shared in-memory backend; see
+ * lib/rate-limit.ts for the production-Redis migration note. */
+const LEADS_WINDOW_MS = 10 * 60 * 1000
+const LEADS_MAX_HITS = 3
 
 async function verifyTurnstile(token?: string, ip?: string): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET_KEY
@@ -104,12 +97,6 @@ async function verifyTurnstile(token?: string, ip?: string): Promise<boolean> {
     logger.warn({ err }, 'Turnstile verify call failed.')
     return false
   }
-}
-
-const extractIp = (req: NextRequest): string => {
-  const fwd = req.headers.get('x-forwarded-for')
-  if (fwd) return fwd.split(',')[0]!.trim()
-  return req.headers.get('x-real-ip') ?? ''
 }
 
 async function buildSnapshot(
@@ -190,8 +177,13 @@ async function buildSnapshot(
 }
 
 export async function POST(req: NextRequest) {
-  const ip = extractIp(req)
-  const limit = rateLimit(ip || 'unknown')
+  const ip = getClientIp(req)
+  const limit = rateLimit({
+    bucket: 'leads',
+    identifier: ip,
+    maxHits: LEADS_MAX_HITS,
+    windowMs: LEADS_WINDOW_MS,
+  })
   if (!limit.ok) {
     return NextResponse.json(
       {
@@ -230,6 +222,13 @@ export async function POST(req: NextRequest) {
     )
   }
   const data = parsed.data
+
+  // Honeypot: if the hidden websiteUrl field is filled, pretend success but
+  // store nothing. Bots get no failure signal to learn from.
+  if (data.websiteUrl && data.websiteUrl.trim() !== '') {
+    logger.info({ ip }, 'Lead form honeypot tripped; silently discarding.')
+    return NextResponse.json({ ok: true, leadId: 'honeypot' })
+  }
 
   const captchaOk = await verifyTurnstile(data.turnstileToken, ip)
   if (!captchaOk) {

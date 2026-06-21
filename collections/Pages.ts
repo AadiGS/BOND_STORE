@@ -6,7 +6,15 @@ import type {
   FieldHook,
 } from 'payload'
 
-import { authenticated, readPublishedOrAuth } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublishedOrAuth,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('pages', (doc) => (doc?.title as string) || (doc?.slug as string))
 import { allBlocks } from '../blocks'
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
@@ -94,11 +102,12 @@ export const Pages: CollectionConfig = {
   labels: { singular: 'Page', plural: 'Pages' },
   access: {
     read: readPublishedOrAuth,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'status', 'publishedAt'],
     listSearchableFields: ['title', 'slug'],
@@ -108,8 +117,8 @@ export const Pages: CollectionConfig = {
   },
   hooks: {
     beforeChange: [beforeChangePage],
-    afterChange: [logSaved],
-    afterDelete: [logDeleted],
+    afterChange: [logSaved, audit.afterChange],
+    afterDelete: [logDeleted, audit.afterDelete],
   },
   fields: [
     {

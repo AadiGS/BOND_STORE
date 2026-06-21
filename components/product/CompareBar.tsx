@@ -27,10 +27,11 @@ export function CompareBar() {
                 <button
                   type="button"
                   onClick={() => remove(isin)}
-                  className="inline-flex items-center gap-1 rounded-full border border-border bg-foreground/5 px-2 py-0.5 text-xs hover:border-primary hover:text-primary"
+                  aria-label={`Remove ${isin} from compare list`}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-foreground/5 px-2 py-0.5 text-xs hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <span className="font-mono">{isin}</span>
-                  <X className="h-3 w-3" />
+                  <X className="h-3 w-3" aria-hidden />
                 </button>
               </li>
             ))}

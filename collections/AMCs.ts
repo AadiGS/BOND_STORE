@@ -5,7 +5,15 @@ import type {
   FieldHook,
 } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditProducts,
+  hiddenUnlessProducts,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('amcs')
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'
@@ -97,11 +105,12 @@ export const AMCs: CollectionConfig = {
   labels: { singular: 'AMC', plural: 'AMCs' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditProducts,
+    update: canEditProducts,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessProducts,
     useAsTitle: 'name',
     defaultColumns: ['name', 'totalAUM', 'numberOfSchemes', 'isActive'],
     listSearchableFields: ['name', 'shortName', 'slug'],
@@ -111,7 +120,8 @@ export const AMCs: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [generateAMCSEO],
-    afterChange: [propagateNameToMfCache],
+    afterChange: [propagateNameToMfCache, audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     {

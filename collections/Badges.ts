@@ -1,7 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
 import { validateHexColor } from '../globals/_validators'
+
+const audit = createAuditHooks('badges', (doc) => (doc?.label as string) || (doc?.name as string))
 
 const appliesToOptions = [
   { label: 'Bonds', value: 'bonds' },
@@ -15,15 +23,20 @@ export const Badges: CollectionConfig = {
   labels: { singular: 'Badge', plural: 'Badges' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'label',
     defaultColumns: ['name', 'label', 'appliesTo'],
     description:
       'Visual flair on product cards (e.g. "Closing Soon", "High Yield", "New Issue"). For categorization use Tags.',
+  },
+  hooks: {
+    afterChange: [audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     {

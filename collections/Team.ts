@@ -5,7 +5,15 @@ import type {
   Where,
 } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('team')
 import { validateMaxLen, validateRequiredEmail } from '../globals/_validators'
 import { slugify } from '../lib/slugify'
 
@@ -54,11 +62,12 @@ export const Team: CollectionConfig = {
   labels: { singular: 'Team member', plural: 'Team' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'name',
     defaultColumns: ['name', 'designation', 'isPrimaryContact', 'sortOrder'],
     listSearchableFields: ['name', 'designation'],
@@ -67,6 +76,8 @@ export const Team: CollectionConfig = {
   },
   hooks: {
     beforeChange: [ensureSinglePrimaryContact],
+    afterChange: [audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     { name: 'name', type: 'text', required: true },

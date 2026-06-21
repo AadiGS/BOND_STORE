@@ -1,7 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
 import { validateMaxLen } from '../globals/_validators'
+
+const audit = createAuditHooks('faqs', (doc) => doc?.question as string)
 
 const categoryOptions = [
   { label: 'General', value: 'general' },
@@ -28,16 +36,21 @@ export const FAQs: CollectionConfig = {
   labels: { singular: 'FAQ', plural: 'FAQs' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'question',
     defaultColumns: ['question', 'category', 'sortOrder', 'isPublished'],
     listSearchableFields: ['question'],
     description:
       'Frequently asked questions. Surface on different pages via the "Show on" field.',
+  },
+  hooks: {
+    afterChange: [audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     {

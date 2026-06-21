@@ -42,13 +42,21 @@ const OVERLAY_STYLE: Record<string, string> = {
   gradient_light: 'bg-gradient-to-t from-white/70 via-white/30 to-transparent',
 }
 
+// Default background when no image is supplied — a soft brand-tinted gradient
+// + decorative blur so the hero has visual weight without requiring a photo.
+const FALLBACK_BG =
+  'bg-gradient-to-br from-primary/[0.08] via-background to-primary/[0.04]'
+
 export function HeroBlock(props: HeroBlockProps) {
   const bgUrl = resolveUrl(props.backgroundImage)
   const overlay = OVERLAY_STYLE[props.backgroundOverlay ?? 'none'] ?? ''
   const align = props.alignment === 'center' ? 'text-center mx-auto' : 'text-left'
 
   return (
-    <Section pad="lg" className="relative overflow-hidden">
+    <Section
+      pad="md"
+      className={`relative overflow-hidden ${bgUrl ? '' : FALLBACK_BG}`}
+    >
       {bgUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -57,7 +65,19 @@ export function HeroBlock(props: HeroBlockProps) {
           aria-hidden
           className="absolute inset-0 -z-10 h-full w-full object-cover"
         />
-      ) : null}
+      ) : (
+        // Decorative blurred dots in brand color — no image, no payload, just CSS.
+        <>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-primary/10 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-32 -left-20 -z-10 h-72 w-72 rounded-full bg-primary/[0.07] blur-3xl"
+          />
+        </>
+      )}
       {bgUrl && overlay ? (
         <div className={`absolute inset-0 -z-10 ${overlay}`} aria-hidden />
       ) : null}

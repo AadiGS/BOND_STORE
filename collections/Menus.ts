@@ -1,7 +1,15 @@
 import type { CollectionConfig, Field, FieldHook } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
 import { slugify } from '../lib/slugify'
+
+const audit = createAuditHooks('menus')
 
 const slugifyFromName: FieldHook = ({ value, siblingData }) => {
   if (typeof value === 'string' && value.length > 0) return slugify(value)
@@ -74,15 +82,20 @@ export const Menus: CollectionConfig = {
   labels: { singular: 'Menu', plural: 'Menus' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'name',
     defaultColumns: ['name', 'location'],
     description:
       'Reusable navigation lists. Separate from the Header global. One level of nested children is supported.',
+  },
+  hooks: {
+    afterChange: [audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     {

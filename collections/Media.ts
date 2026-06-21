@@ -3,7 +3,15 @@ import { fileURLToPath } from 'url'
 
 import type { CollectionConfig } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('media', (doc) => (doc?.filename as string) || (doc?.alt as string))
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -13,11 +21,12 @@ export const Media: CollectionConfig = {
   labels: { singular: 'Media item', plural: 'Media' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'alt',
     defaultColumns: ['filename', 'alt', 'mimeType', 'filesize'],
     description:
@@ -38,6 +47,10 @@ export const Media: CollectionConfig = {
       { name: 'hero', width: 1600, height: 900, position: 'centre' },
       { name: 'og', width: 1200, height: 630, position: 'centre' },
     ],
+  },
+  hooks: {
+    afterChange: [audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     {

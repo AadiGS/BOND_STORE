@@ -7,7 +7,15 @@ import type {
   FieldHook,
 } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditProducts,
+  hiddenUnlessProducts,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('other-products', (doc) => (doc?.title as string) || (doc?.slug as string))
 import { validateCtaLabel, validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'
@@ -341,11 +349,12 @@ export const OtherProducts: CollectionConfig = {
   labels: { singular: 'Other Product', plural: 'Other Products' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditProducts,
+    update: canEditProducts,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessProducts,
     useAsTitle: 'title',
     defaultColumns: ['title', 'productCategory', 'status', 'featuredOnHomepage'],
     listSearchableFields: ['title', 'slug'],
@@ -355,8 +364,8 @@ export const OtherProducts: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [beforeValidateOP],
-    afterChange: [logSaved],
-    afterDelete: [logDeleted],
+    afterChange: [logSaved, audit.afterChange],
+    afterDelete: [logDeleted, audit.afterDelete],
   },
   fields: [
     { name: 'title', type: 'text', required: true },

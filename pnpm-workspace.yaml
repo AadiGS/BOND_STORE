@@ -6,3 +6,12 @@ onlyBuiltDependencies:
   - sharp
   - esbuild
   - unrs-resolver
+# Transitive-dep security patches. Pinned versions clear all advisories from
+# `pnpm audit` (Phase 11). After any Payload / Next major bump, re-run audit
+# and prune entries that are no longer needed — overrides shadow upstream
+# patches, so a fresh advisory inside an overridden range could go unnoticed.
+overrides:
+  undici@<7.28.0: ^7.28.0
+  dompurify@<3.4.11: ^3.4.11
+  esbuild@<0.24.3: ^0.25.0
+  postcss@<8.5.10: ^8.5.10

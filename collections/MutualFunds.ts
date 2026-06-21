@@ -7,7 +7,15 @@ import type {
   FieldHook,
 } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditProducts,
+  hiddenUnlessProducts,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('mutual-funds', (doc) => (doc?.schemeName as string) || (doc?.schemeCode as string))
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'
@@ -586,11 +594,12 @@ export const MutualFunds: CollectionConfig = {
   labels: { singular: 'Mutual Fund', plural: 'Mutual Funds' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditProducts,
+    update: canEditProducts,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessProducts,
     useAsTitle: 'schemeName',
     defaultColumns: [
       'schemeName',
@@ -608,8 +617,8 @@ export const MutualFunds: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [beforeValidateMF],
-    afterChange: [logSaved],
-    afterDelete: [logDeleted],
+    afterChange: [logSaved, audit.afterChange],
+    afterDelete: [logDeleted, audit.afterDelete],
   },
   fields: [
     {

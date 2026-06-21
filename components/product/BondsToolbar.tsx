@@ -54,14 +54,14 @@ export function BondsToolbar({ resultCount }: { resultCount: number }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ISIN, issuer, name"
-              className="w-full rounded border border-border bg-background py-1.5 pl-8 pr-3 text-sm focus:border-primary focus:outline-none sm:w-64"
+              className="w-full rounded border border-border bg-background py-1.5 pl-8 pr-3 text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:w-64"
             />
           </div>
         </form>
         <select
           value={searchParams.get('sort') ?? 'featured'}
           onChange={(e) => setSort(e.target.value)}
-          className="rounded border border-border bg-background px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+          className="rounded border border-border bg-background px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           aria-label="Sort bonds"
         >
           {SORTS.map((s) => (

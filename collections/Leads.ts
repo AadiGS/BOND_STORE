@@ -1,11 +1,18 @@
 import type {
-  Access,
   CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
 } from 'payload'
 
-import { authenticated, superAdminOnly } from '../access'
+import {
+  canEditLeads,
+  canReadLeads,
+  hiddenUnlessSales,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('leads', (doc) => (doc?.email as string) || (doc?.name as string))
 import { CONSENT_VERSION } from '../lib/consent-version'
 import {
   isValidEmail,
@@ -280,15 +287,13 @@ const afterChangeLead: CollectionAfterChangeHook = async ({
   return doc
 }
 
-const readLeads: Access = ({ req }) => Boolean(req.user)
-
 export const Leads: CollectionConfig = {
   slug: 'leads',
   labels: { singular: 'Lead', plural: 'Leads' },
   access: {
-    read: readLeads,
+    read: canReadLeads,
     create: () => true, // Public: the lead form posts here unauthenticated.
-    update: authenticated,
+    update: canEditLeads,
     delete: superAdminOnly,
   },
   admin: {
@@ -304,6 +309,7 @@ export const Leads: CollectionConfig = {
     ],
     listSearchableFields: ['name', 'email', 'phone', 'city'],
     group: 'CRM',
+    hidden: hiddenUnlessSales,
     pagination: { defaultLimit: 25 },
     description:
       'Public-form enquiries with full source context and DPDP-compliant consent records.',
@@ -311,7 +317,8 @@ export const Leads: CollectionConfig = {
   defaultSort: '-submittedAt',
   hooks: {
     beforeChange: [beforeChangeLead],
-    afterChange: [afterChangeLead],
+    afterChange: [afterChangeLead, audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     { name: 'name', type: 'text', required: true },

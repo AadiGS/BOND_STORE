@@ -6,7 +6,15 @@ import type {
   FieldHook,
 } from 'payload'
 
-import { authenticated, readPublishedOrAuth } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublishedOrAuth,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('insights', (doc) => (doc?.title as string) || (doc?.slug as string))
 import { allBlocks } from '../blocks'
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
@@ -95,11 +103,12 @@ export const Insights: CollectionConfig = {
   labels: { singular: 'Insight', plural: 'Insights' },
   access: {
     read: readPublishedOrAuth,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'title',
     defaultColumns: ['title', 'category', 'author', 'status', 'publishedAt'],
     listSearchableFields: ['title', 'slug'],
@@ -108,8 +117,8 @@ export const Insights: CollectionConfig = {
   },
   hooks: {
     beforeChange: [beforeChangeInsight],
-    afterChange: [logSaved],
-    afterDelete: [logDeleted],
+    afterChange: [logSaved, audit.afterChange],
+    afterDelete: [logDeleted, audit.afterDelete],
   },
   fields: [
     { name: 'title', type: 'text', required: true },

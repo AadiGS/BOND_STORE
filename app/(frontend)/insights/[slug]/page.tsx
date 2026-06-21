@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 
 import { InsightCard } from '@/components/insights/InsightCard'
 import { ShareButtons } from '@/components/insights/ShareButtons'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { insightArticleJsonLd } from '@/lib/structured-data'
 import { BlockRenderer } from '@/components/shared/BlockRenderer'
 import { Container } from '@/components/shared/Container'
 import { RichTextRenderer } from '@/components/shared/RichTextRenderer'
@@ -34,9 +36,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const insight = await getInsightBySlug(slug)
   if (!insight) return {}
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ?? ''
   return {
     title: insight.metaTitle ?? insight.title,
     description: insight.metaDescription ?? insight.excerpt,
+    alternates: { canonical: `${siteUrl}/insights/${slug}` },
     robots: insight.noIndex ? { index: false, follow: false } : undefined,
   }
 }
@@ -97,6 +101,7 @@ export default async function InsightDetailPage({ params }: Params) {
 
   return (
     <article>
+      <JsonLd data={insightArticleJsonLd(insight)} />
       {/* Hero */}
       <Section pad="md" className="bg-foreground/[0.02]">
         <Container size="medium">

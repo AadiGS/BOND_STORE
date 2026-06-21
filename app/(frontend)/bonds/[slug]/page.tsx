@@ -7,6 +7,7 @@ import { BondCard } from '@/components/product/BondCard'
 import { BondDetailTabs } from '@/components/product/BondDetailTabs'
 import { EnquireButton } from '@/components/product/EnquireButton'
 import { AddToCompareButton } from '@/components/product/AddToCompareButton'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Container } from '@/components/shared/Container'
 import { RichTextRenderer } from '@/components/shared/RichTextRenderer'
 import { Section } from '@/components/shared/Section'
@@ -19,6 +20,7 @@ import {
 } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
 import { formatDay, formatINR, formatPct } from '@/lib/format'
+import { bondJsonLd } from '@/lib/structured-data'
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -26,9 +28,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const bond = await getBondBySlug(slug)
   if (!bond) return {}
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ?? ''
   return {
     title: (bond.metaTitle as string) || (bond.displayName as string),
     description: bond.metaDescription as string | undefined,
+    alternates: { canonical: `${siteUrl}/bonds/${slug}` },
   }
 }
 
@@ -318,6 +322,7 @@ export default async function BondDetailPage({ params }: Params) {
 
   return (
     <>
+      <JsonLd data={bondJsonLd(bond)} />
       <Section pad="sm" className="border-b border-border bg-foreground/[0.02]">
         <Container>
           <nav aria-label="Breadcrumb" className="text-xs text-muted">

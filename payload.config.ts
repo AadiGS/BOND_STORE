@@ -8,6 +8,7 @@ import sharp from 'sharp'
 
 import {
   AMCs,
+  AuditLogs,
   Badges,
   Banners,
   Bonds,
@@ -106,6 +107,7 @@ export default buildConfig({
     Insights,
     Leads,
     FAQs,
+    AuditLogs,
   ],
   globals: [
     Brand,

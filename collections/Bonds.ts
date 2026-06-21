@@ -6,7 +6,15 @@ import type {
   Field,
 } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditProducts,
+  hiddenUnlessProducts,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('bonds', (doc) => (doc?.displayName as string) || (doc?.isin as string))
 import { validateMaxLen } from '../globals/_validators'
 import {
   calculateAccruedInterest,
@@ -1078,9 +1086,9 @@ export const Bonds: CollectionConfig = {
   labels: { singular: 'Bond', plural: 'Bonds' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditProducts,
+    update: canEditProducts,
+    delete: superAdminOnly,
   },
   admin: {
     useAsTitle: 'displayName',
@@ -1095,13 +1103,14 @@ export const Bonds: CollectionConfig = {
     ],
     listSearchableFields: ['displayName', 'isin', 'issuerNameCached'],
     group: 'Catalog',
+    hidden: hiddenUnlessProducts,
     description:
       'Listed bonds catalog. All bonds must be listed on NSE, BSE, or both — unlisted bonds are not permitted on the platform.',
   },
   hooks: {
     beforeValidate: [computeAutoFieldsAndValidate],
-    afterChange: [logSaved],
-    afterDelete: [logDeleted],
+    afterChange: [logSaved, audit.afterChange],
+    afterDelete: [logDeleted, audit.afterDelete],
   },
   fields: [
     {

@@ -6,6 +6,7 @@ import { AlertTriangle, Download } from 'lucide-react'
 import { BondDetailTabs } from '@/components/product/BondDetailTabs'
 import { EnquireButton } from '@/components/product/EnquireButton'
 import { MFCard } from '@/components/product/MFCard'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Container } from '@/components/shared/Container'
 import { RichTextRenderer } from '@/components/shared/RichTextRenderer'
 import { Section } from '@/components/shared/Section'
@@ -19,6 +20,7 @@ import {
   queryMFs,
 } from '@/lib/mfs-query'
 import { getSiteSettings } from '@/lib/site-settings'
+import { mutualFundJsonLd } from '@/lib/structured-data'
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -26,9 +28,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params
   const mf = await getMFBySlug(slug)
   if (!mf) return {}
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ?? ''
   return {
     title: (mf.metaTitle as string) || (mf.schemeName as string),
     description: mf.metaDescription as string | undefined,
+    alternates: { canonical: `${siteUrl}/mutual-funds/${slug}` },
   }
 }
 
@@ -310,6 +314,7 @@ export default async function MFDetailPage({ params }: Params) {
 
   return (
     <>
+      <JsonLd data={mutualFundJsonLd(mf)} />
       <Section pad="sm" className="border-b border-border bg-foreground/[0.02]">
         <Container>
           <nav aria-label="Breadcrumb" className="text-xs text-muted">

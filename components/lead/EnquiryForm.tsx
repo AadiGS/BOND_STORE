@@ -78,6 +78,10 @@ export function EnquiryForm({
   const [marketingConsent, setMarketing] = useState(false)
   const [whatsappConsent, setWhatsapp] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  // Honeypot — must stay empty on every legitimate submission. Visually hidden
+  // (off-screen, tabindex -1, aria-hidden) so screen readers and keyboard users
+  // never trip it; only automated form-fillers do.
+  const [websiteUrl, setWebsiteUrl] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState<ServerError[]>([])
   const [success, setSuccess] = useState<{ leadId: string | number } | null>(
@@ -140,6 +144,7 @@ export function EnquiryForm({
           consentWhatsappGiven: whatsappConsent,
           ageConfirmed,
           turnstileToken: turnstileToken ?? undefined,
+          websiteUrl, // honeypot — server silently discards if non-empty
         }),
       })
       const json = (await res.json()) as
@@ -198,6 +203,31 @@ export function EnquiryForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      {/* Honeypot — visually hidden, off-screen, untabbable. Bots fill, humans don't. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: '-10000px',
+          top: 'auto',
+          width: '1px',
+          height: '1px',
+          overflow: 'hidden',
+        }}
+      >
+        <label htmlFor="hp-websiteUrl">
+          Website URL (leave blank)
+          <input
+            id="hp-websiteUrl"
+            type="text"
+            name="websiteUrl"
+            tabIndex={-1}
+            autoComplete="off"
+            value={websiteUrl}
+            onChange={(e) => setWebsiteUrl(e.target.value)}
+          />
+        </label>
+      </div>
       {defaultProductDisplayName ? (
         <div className="rounded-[var(--radius)] border border-border bg-foreground/[0.02] p-3 text-xs text-muted">
           Enquiring about{' '}

@@ -4,7 +4,15 @@ import type {
   FieldHook,
 } from 'payload'
 
-import { authenticated, readPublic } from '../access'
+import {
+  canEditContent,
+  hiddenUnlessContent,
+  readPublic,
+  superAdminOnly,
+} from '../access'
+import { createAuditHooks } from '../lib/audit-hooks'
+
+const audit = createAuditHooks('banners')
 import { validateCtaLabel } from '../globals/_validators'
 import { slugify } from '../lib/slugify'
 
@@ -58,11 +66,12 @@ export const Banners: CollectionConfig = {
   labels: { singular: 'Banner', plural: 'Banners' },
   access: {
     read: readPublic,
-    create: authenticated,
-    update: authenticated,
-    delete: authenticated,
+    create: canEditContent,
+    update: canEditContent,
+    delete: superAdminOnly,
   },
   admin: {
+    hidden: hiddenUnlessContent,
     useAsTitle: 'name',
     defaultColumns: ['name', 'status', 'startDate', 'endDate', 'sortOrder'],
     group: 'Content',
@@ -71,6 +80,8 @@ export const Banners: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [autoComputeStatus],
+    afterChange: [audit.afterChange],
+    afterDelete: [audit.afterDelete],
   },
   fields: [
     {

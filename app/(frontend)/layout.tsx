@@ -10,7 +10,10 @@ import { EnquireModal } from '@/components/lead/EnquireModal'
 import { EnquiryModalProvider } from '@/components/lead/enquiry-modal-context'
 import { CompareBar } from '@/components/product/CompareBar'
 import { CompareProvider } from '@/components/product/compare-context'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { getCompliance } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
+import { organizationJsonLd } from '@/lib/structured-data'
 import { getThemeTokens, themeToCssVars } from '@/lib/theme'
 
 import './globals.css'
@@ -121,6 +124,7 @@ export default async function FrontendLayout({
   const theme = await getThemeTokens()
   const themeVars = themeToCssVars(theme)
   const labels = await getLegalLabels()
+  const compliance = await getCompliance()
 
   return (
     <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
@@ -128,11 +132,19 @@ export default async function FrontendLayout({
         style={themeVars as React.CSSProperties}
         className="min-h-screen bg-background text-foreground antialiased"
       >
+        <JsonLd data={organizationJsonLd(compliance)} />
+        {/* Skip-to-content link — visually hidden until keyboard-focused. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius)] focus:bg-primary focus:px-4 focus:py-2 focus:text-white focus:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          Skip to main content
+        </a>
         <CookieConsentProvider>
           <CompareProvider>
             <EnquiryModalProvider>
               <Header />
-              <main className="min-h-[60vh]">{children}</main>
+              <main id="main-content" className="min-h-[60vh]">{children}</main>
               <Footer />
               <CompareBar />
               <EnquireModal consentLabels={labels.consent} />

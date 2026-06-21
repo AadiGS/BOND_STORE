@@ -1,0 +1,116 @@
+/**
+ * Next.js 15 native sitemap. Includes static marketing routes plus
+ * dynamic detail pages for bonds / MFs / other products / insights /
+ * published Pages collection entries.
+ *
+ * lastModified is sourced per record from updatedAt when present; static
+ * routes report `new Date()` (acceptable for low-churn marketing pages).
+ *
+ * Output capped well under the 50,000-URL / 50 MB sitemap limit; if the
+ * catalog grows past ~10,000 entries, split into sitemap-bonds.ts /
+ * sitemap-mfs.ts and reference them from a sitemap-index.
+ */
+
+import type { MetadataRoute } from 'next'
+
+import { getPayloadClient } from '@/lib/payload'
+
+type AnyRecord = Record<string, unknown>
+
+const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+).replace(/\/$/, '')
+
+const STATIC_ROUTES: MetadataRoute.Sitemap = [
+  { url: `${siteUrl}/`, changeFrequency: 'weekly', priority: 1.0 },
+  { url: `${siteUrl}/bonds`, changeFrequency: 'daily', priority: 0.9 },
+  { url: `${siteUrl}/mutual-funds`, changeFrequency: 'daily', priority: 0.9 },
+  { url: `${siteUrl}/products`, changeFrequency: 'weekly', priority: 0.7 },
+  { url: `${siteUrl}/pre-ipo`, changeFrequency: 'weekly', priority: 0.6 },
+  { url: `${siteUrl}/insights`, changeFrequency: 'weekly', priority: 0.8 },
+  { url: `${siteUrl}/compare`, changeFrequency: 'monthly', priority: 0.5 },
+  { url: `${siteUrl}/enquire`, changeFrequency: 'monthly', priority: 0.6 },
+  { url: `${siteUrl}/privacy-policy`, changeFrequency: 'yearly', priority: 0.3 },
+  { url: `${siteUrl}/terms`, changeFrequency: 'yearly', priority: 0.3 },
+  { url: `${siteUrl}/disclaimers`, changeFrequency: 'yearly', priority: 0.3 },
+  { url: `${siteUrl}/cookie-policy`, changeFrequency: 'yearly', priority: 0.3 },
+  { url: `${siteUrl}/grievance-redressal`, changeFrequency: 'yearly', priority: 0.3 },
+]
+
+const lastMod = (d: AnyRecord): Date | undefined => {
+  const v = d.updatedAt
+  if (typeof v !== 'string' && !(v instanceof Date)) return undefined
+  const dt = new Date(v)
+  return Number.isNaN(dt.getTime()) ? undefined : dt
+}
+
+const findOrEmpty = async (
+  payload: Awaited<ReturnType<typeof getPayloadClient>>,
+  collection: 'bonds' | 'mutual-funds' | 'other-products' | 'insights' | 'pages',
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  where: any,
+  limit: number,
+): Promise<AnyRecord[]> => {
+  try {
+    const res = await payload.find({ collection, where, limit, depth: 0 })
+    return res.docs as unknown as AnyRecord[]
+  } catch {
+    return []
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  let payload: Awaited<ReturnType<typeof getPayloadClient>>
+  try {
+    payload = await getPayloadClient()
+  } catch {
+    return STATIC_ROUTES.map((r) => ({ ...r, lastModified: new Date() }))
+  }
+
+  const activeWhere = { status: { equals: 'active' } }
+  const publishedWhere = { status: { equals: 'published' } }
+  const [bonds, mfs, others, insights, pages] = await Promise.all([
+    findOrEmpty(payload, 'bonds', activeWhere, 1000),
+    findOrEmpty(payload, 'mutual-funds', activeWhere, 1000),
+    findOrEmpty(payload, 'other-products', activeWhere, 500),
+    findOrEmpty(payload, 'insights', publishedWhere, 1000),
+    findOrEmpty(payload, 'pages', publishedWhere, 500),
+  ])
+
+  const RESERVED = new Set([
+    'home', 'bonds', 'mutual-funds', 'products', 'pre-ipo',
+    'insights', 'enquire', 'thank-you', 'unsubscribed', 'compare',
+    'sandbox', 'api', 'privacy-policy', 'terms', 'disclaimers',
+    'cookie-policy', 'grievance-redressal',
+  ])
+
+  const fromDocs = (
+    docs: AnyRecord[],
+    pathPrefix: string,
+    priority: number,
+    changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'],
+    skipReserved = false,
+  ): MetadataRoute.Sitemap =>
+    (docs as AnyRecord[])
+      .map((d) => {
+        const slug = d.slug as string | undefined
+        if (!slug) return null
+        if (skipReserved && RESERVED.has(slug)) return null
+        return {
+          url: `${siteUrl}${pathPrefix}/${slug}`,
+          lastModified: lastMod(d) ?? new Date(),
+          changeFrequency,
+          priority,
+        }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+
+  return [
+    ...STATIC_ROUTES.map((r) => ({ ...r, lastModified: new Date() })),
+    ...fromDocs(bonds, '/bonds', 0.8, 'daily'),
+    ...fromDocs(mfs, '/mutual-funds', 0.7, 'daily'),
+    ...fromDocs(others, '/products', 0.5, 'weekly'),
+    ...fromDocs(insights, '/insights', 0.7, 'monthly'),
+    ...fromDocs(pages, '', 0.6, 'monthly', true),
+  ]
+}
