@@ -5,7 +5,10 @@ import { blockNameField } from './_shared'
 
 export const TextBlock: Block = {
   slug: 'text-block',
-  labels: { singular: 'Text Block', plural: 'Text Blocks' },
+  labels: {
+    singular: 'Text Block — Rich text section',
+    plural: 'Text Blocks',
+  },
   imageURL: previews.textBlock,
   imageAltText: 'Text block: rich-text paragraphs.',
   fields: [

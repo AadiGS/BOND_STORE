@@ -10,7 +10,10 @@ import { blockNameField } from './_shared'
  */
 export const Testimonials: Block = {
   slug: 'testimonials',
-  labels: { singular: 'Testimonials Block', plural: 'Testimonials Blocks' },
+  labels: {
+    singular: 'Testimonials — Client quotes',
+    plural: 'Testimonials Blocks',
+  },
   imageURL: previews.testimonials,
   imageAltText:
     'Testimonials: large quote card with author name and avatar.',

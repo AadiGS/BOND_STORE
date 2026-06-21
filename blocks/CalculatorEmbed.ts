@@ -9,7 +9,10 @@ import { blockNameField } from './_shared'
  */
 export const CalculatorEmbed: Block = {
   slug: 'calculator-embed',
-  labels: { singular: 'Calculator', plural: 'Calculators' },
+  labels: {
+    singular: 'Calculator — Interactive YTM / FD calculator',
+    plural: 'Calculators',
+  },
   imageURL: previews.calculatorEmbed,
   imageAltText:
     'Calculator embed: form with inputs and a highlighted result row.',

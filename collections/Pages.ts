@@ -164,12 +164,21 @@ export const Pages: CollectionConfig = {
           label: 'Layout',
           fields: [
             {
+              name: 'blockInserter',
+              type: 'ui',
+              admin: {
+                components: {
+                  Field: '/components/admin/BlockInserter#BlockInserter',
+                },
+              },
+            },
+            {
               name: 'layout',
               type: 'blocks',
               blocks: allBlocks,
               admin: {
                 description:
-                  'Drag blocks in, configure each, reorder by dragging. Order here equals top-to-bottom render order on the page.',
+                  'Use the Insert block panel above to add a new block at any position (top, after block N, or bottom). Drag rows here to reorder; each row\'s ⋯ menu has Duplicate / Remove / Add row above / Add row below.',
               },
             },
           ],

@@ -5,7 +5,10 @@ import { blockNameField } from './_shared'
 
 export const StatsCounters: Block = {
   slug: 'stats-counters',
-  labels: { singular: 'Stats Counters', plural: 'Stats Counters blocks' },
+  labels: {
+    singular: 'Stats Counters — 2–4 big numbers',
+    plural: 'Stats Counters blocks',
+  },
   imageURL: previews.statsCounters,
   imageAltText:
     'Stats counters: row of large numbers with captions, often animated.',

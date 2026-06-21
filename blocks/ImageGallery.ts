@@ -5,7 +5,10 @@ import { blockNameField } from './_shared'
 
 export const ImageGallery: Block = {
   slug: 'image-gallery',
-  labels: { singular: 'Image Gallery', plural: 'Image Galleries' },
+  labels: {
+    singular: 'Image Gallery — Photo grid with lightbox',
+    plural: 'Image Galleries',
+  },
   imageURL: previews.imageGallery,
   imageAltText:
     'Image gallery: 2- or 3-column grid of image thumbnails.',

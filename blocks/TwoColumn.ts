@@ -43,7 +43,10 @@ const columnFields: Field[] = [
 
 export const TwoColumn: Block = {
   slug: 'two-column',
-  labels: { singular: 'Two-Column Block', plural: 'Two-Column Blocks' },
+  labels: {
+    singular: 'Two-Column — Image + text side by side',
+    plural: 'Two-Column Blocks',
+  },
   imageURL: previews.twoColumn,
   imageAltText: 'Two-column layout: side-by-side text and/or image columns.',
   fields: [

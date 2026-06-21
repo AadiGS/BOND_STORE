@@ -446,124 +446,155 @@ type SiblingOptionGroup = { enabled?: boolean }
 
 const couponSection: Field[] = [
   {
-    name: 'payoutStructure',
-    type: 'select',
-    required: true,
-    options: payoutStructureOptions,
-  },
-  {
-    name: 'payoutFrequency',
-    type: 'select',
-    options: payoutFrequencyOptions,
-    admin: {
-      condition: (_data, siblingData) =>
-        (siblingData as SiblingPayout)?.payoutStructure !== 'zero_coupon',
-    },
-    validate: (
-      value: unknown,
-      { siblingData }: { siblingData: SiblingPayout },
-    ) => {
-      if (
-        siblingData?.payoutStructure &&
-        siblingData.payoutStructure !== 'zero_coupon' &&
-        !value
-      ) {
-        return 'Payout frequency is required for non-zero-coupon bonds.'
-      }
-      return true
-    },
-  },
-  {
-    name: 'couponRate',
-    type: 'number',
-    admin: {
-      description:
-        'Annual coupon rate as a percentage. e.g. 9.25 for 9.25% p.a.',
-      condition: (_data, siblingData) =>
-        (siblingData as SiblingPayout)?.payoutStructure === 'fixed_periodic',
-    },
-  },
-  {
-    name: 'couponFormula',
-    type: 'richText',
-    admin: {
-      description:
-        "For variable coupon: describe the formula. e.g. 'Repo rate + 250 bps, reset quarterly'.",
-      condition: (_data, siblingData) =>
-        (siblingData as SiblingPayout)?.payoutStructure === 'variable_periodic',
-    },
-  },
-  {
-    name: 'couponBenchmark',
-    type: 'select',
-    options: [
-      { label: 'Repo Rate', value: 'repo' },
-      { label: 'Reverse Repo', value: 'reverse_repo' },
-      { label: 'MIBOR', value: 'mibor' },
-      { label: '91-day T-Bill', value: 't_bill_91d' },
-      { label: '182-day T-Bill', value: 't_bill_182d' },
-      { label: '364-day T-Bill', value: 't_bill_364d' },
-      { label: '10-Year G-Sec', value: 'g_sec_10y' },
-      { label: 'Custom', value: 'custom' },
-    ],
-    admin: {
-      condition: (_data, siblingData) =>
-        (siblingData as SiblingPayout)?.payoutStructure === 'variable_periodic',
-    },
-  },
-  {
-    name: 'couponSpreadBps',
-    type: 'number',
-    label: 'Coupon Spread (bps)',
-    admin: {
-      description: 'Spread over benchmark in basis points.',
-      condition: (_data, siblingData) =>
-        (siblingData as SiblingPayout)?.payoutStructure === 'variable_periodic',
-    },
-  },
-  {
-    name: 'couponResetFrequency',
-    type: 'select',
-    options: payoutFrequencyOptions,
-    admin: {
-      condition: (_data, siblingData) =>
-        (siblingData as SiblingPayout)?.payoutStructure === 'variable_periodic',
-    },
-  },
-  {
-    name: 'couponBasis',
-    type: 'select',
-    options: [
-      { label: 'Fixed', value: 'fixed' },
-      { label: 'Floating', value: 'floating' },
-    ],
-    admin: {
-      condition: (_data, siblingData) =>
-        (siblingData as SiblingPayout)?.payoutStructure !== 'zero_coupon',
-    },
-    validate: (
-      value: unknown,
-      { siblingData }: { siblingData: SiblingPayout },
-    ) => {
-      if (
-        siblingData?.payoutStructure &&
-        siblingData.payoutStructure !== 'zero_coupon' &&
-        !value
-      ) {
-        return 'Coupon basis is required for periodic payout structures.'
-      }
-      return true
-    },
-  },
-  {
-    name: 'stepUpSchedule',
-    type: 'array',
-    labels: { singular: 'Step-up row', plural: 'Step-up schedule' },
-    admin: { description: 'Step-up coupon schedule if applicable.' },
+    type: 'collapsible',
+    label: 'Coupon details',
     fields: [
-      { name: 'fromDate', type: 'date', required: true },
-      { name: 'toDate', type: 'date', required: true },
-      { name: 'rate', type: 'number', required: true },
+      {
+        name: 'payoutStructure',
+        type: 'select',
+        required: true,
+        options: payoutStructureOptions,
+      },
+      {
+        name: 'payoutFrequency',
+        type: 'select',
+        options: payoutFrequencyOptions,
+        admin: {
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure !== 'zero_coupon',
+        },
+        validate: (
+          value: unknown,
+          { siblingData }: { siblingData: SiblingPayout },
+        ) => {
+          if (
+            siblingData?.payoutStructure &&
+            siblingData.payoutStructure !== 'zero_coupon' &&
+            !value
+          ) {
+            return 'Payout frequency is required for non-zero-coupon bonds.'
+          }
+          return true
+        },
+      },
+      {
+        name: 'couponRate',
+        type: 'number',
+        admin: {
+          description:
+            'Annual coupon rate as a percentage. e.g. 9.25 for 9.25% p.a.',
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure === 'fixed_periodic',
+        },
+      },
+      {
+        name: 'couponBasis',
+        type: 'select',
+        options: [
+          { label: 'Fixed', value: 'fixed' },
+          { label: 'Floating', value: 'floating' },
+        ],
+        admin: {
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure !== 'zero_coupon',
+        },
+        validate: (
+          value: unknown,
+          { siblingData }: { siblingData: SiblingPayout },
+        ) => {
+          if (
+            siblingData?.payoutStructure &&
+            siblingData.payoutStructure !== 'zero_coupon' &&
+            !value
+          ) {
+            return 'Coupon basis is required for periodic payout structures.'
+          }
+          return true
+        },
+      },
+    ],
+  },
+  {
+    type: 'collapsible',
+    label: 'Variable / floating coupon',
+    admin: {
+      initCollapsed: true,
+      description:
+        'Only used when payout structure is Variable Periodic. Hidden otherwise.',
+    },
+    fields: [
+      {
+        name: 'couponFormula',
+        type: 'richText',
+        admin: {
+          description:
+            "For variable coupon: describe the formula. e.g. 'Repo rate + 250 bps, reset quarterly'.",
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure ===
+            'variable_periodic',
+        },
+      },
+      {
+        name: 'couponBenchmark',
+        type: 'select',
+        options: [
+          { label: 'Repo Rate', value: 'repo' },
+          { label: 'Reverse Repo', value: 'reverse_repo' },
+          { label: 'MIBOR', value: 'mibor' },
+          { label: '91-day T-Bill', value: 't_bill_91d' },
+          { label: '182-day T-Bill', value: 't_bill_182d' },
+          { label: '364-day T-Bill', value: 't_bill_364d' },
+          { label: '10-Year G-Sec', value: 'g_sec_10y' },
+          { label: 'Custom', value: 'custom' },
+        ],
+        admin: {
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure ===
+            'variable_periodic',
+        },
+      },
+      {
+        name: 'couponSpreadBps',
+        type: 'number',
+        label: 'Coupon Spread (bps)',
+        admin: {
+          description: 'Spread over benchmark in basis points.',
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure ===
+            'variable_periodic',
+        },
+      },
+      {
+        name: 'couponResetFrequency',
+        type: 'select',
+        options: payoutFrequencyOptions,
+        admin: {
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure ===
+            'variable_periodic',
+        },
+      },
+    ],
+  },
+  {
+    type: 'collapsible',
+    label: 'Step-up schedule',
+    admin: {
+      initCollapsed: true,
+      description: 'Optional. Only fill if the bond has a step-up coupon plan.',
+    },
+    fields: [
+      {
+        name: 'stepUpSchedule',
+        type: 'array',
+        labels: { singular: 'Step-up row', plural: 'Step-up schedule' },
+        admin: { description: 'Step-up coupon schedule if applicable.' },
+        fields: [
+          { name: 'fromDate', type: 'date', required: true },
+          { name: 'toDate', type: 'date', required: true },
+          { name: 'rate', type: 'number', required: true },
+        ],
+      },
     ],
   },
 ]

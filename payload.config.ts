@@ -39,11 +39,54 @@ import {
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+type DocLike = Record<string, unknown> & { slug?: string }
+
+const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+
 export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: {
       baseDir: path.resolve(dirname),
+    },
+    livePreview: {
+      url: ({
+        collectionConfig,
+        data,
+      }: {
+        collectionConfig?: { slug?: string }
+        data: DocLike
+      }) => {
+        const slug = (data?.slug as string | undefined) ?? ''
+        switch (collectionConfig?.slug) {
+          case 'pages':
+            return slug === 'home'
+              ? `${siteUrl()}/?live-preview=true`
+              : `${siteUrl()}/${slug}?live-preview=true`
+          case 'insights':
+            return `${siteUrl()}/insights/${slug}?live-preview=true`
+          case 'bonds':
+            return `${siteUrl()}/bonds/${slug}?live-preview=true`
+          case 'mutual-funds':
+            return `${siteUrl()}/mutual-funds/${slug}?live-preview=true`
+          case 'other-products':
+            return `${siteUrl()}/products/${slug}?live-preview=true`
+          default:
+            return siteUrl()
+        }
+      },
+      collections: [
+        'pages',
+        'insights',
+        'bonds',
+        'mutual-funds',
+        'other-products',
+      ],
+      breakpoints: [
+        { name: 'mobile', label: 'Mobile', width: 375, height: 667 },
+        { name: 'tablet', label: 'Tablet', width: 768, height: 1024 },
+        { name: 'desktop', label: 'Desktop', width: 1440, height: 900 },
+      ],
     },
   },
   collections: [

@@ -9,7 +9,10 @@ import { blockNameField, layoutOptions } from './_shared'
  */
 export const FeaturedByID: Block = {
   slug: 'featured-by-id',
-  labels: { singular: 'Featured by ID', plural: 'Featured by ID blocks' },
+  labels: {
+    singular: 'Featured by ID — Hand-pick specific products',
+    plural: 'Featured by ID blocks',
+  },
   imageURL: previews.featuredById,
   imageAltText:
     'Featured by ID: hand-picked row of cards (pinned items).',

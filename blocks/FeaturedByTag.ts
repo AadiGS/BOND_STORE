@@ -6,7 +6,10 @@ import { blockNameField, layoutOptions } from './_shared'
 
 export const FeaturedByTag: Block = {
   slug: 'featured-by-tag',
-  labels: { singular: 'Featured by Tag', plural: 'Featured by Tag blocks' },
+  labels: {
+    singular: 'Featured by Tag — Auto-show products matching a tag',
+    plural: 'Featured by Tag blocks',
+  },
   imageURL: previews.featuredByTag,
   imageAltText:
     'Featured by tag: auto-pulled row of cards filtered by a tag.',

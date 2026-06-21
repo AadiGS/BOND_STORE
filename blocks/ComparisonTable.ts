@@ -10,7 +10,10 @@ import { blockNameField } from './_shared'
  */
 export const ComparisonTable: Block = {
   slug: 'comparison-table',
-  labels: { singular: 'Comparison Table', plural: 'Comparison Tables' },
+  labels: {
+    singular: 'Comparison Table — Side-by-side comparison',
+    plural: 'Comparison Tables',
+  },
   imageURL: previews.comparisonTable,
   imageAltText:
     'Comparison table: gridded attribute-vs-product matrix with header row.',

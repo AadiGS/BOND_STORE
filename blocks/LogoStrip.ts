@@ -5,7 +5,10 @@ import { blockNameField } from './_shared'
 
 export const LogoStrip: Block = {
   slug: 'logo-strip',
-  labels: { singular: 'Logo Strip', plural: 'Logo Strips' },
+  labels: {
+    singular: 'Logo Strip — Logo grid (issuers, AMCs, partners)',
+    plural: 'Logo Strips',
+  },
   imageURL: previews.logoStrip,
   imageAltText: 'Logo strip: horizontal row of partner / client logos.',
   fields: [

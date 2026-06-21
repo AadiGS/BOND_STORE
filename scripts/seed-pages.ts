@@ -572,7 +572,227 @@ async function seedPages() {
     )
   }
 
-  logger.info({ count: pages.length }, 'Pages seed complete.')
+  // Page templates — drafts admin can duplicate from /admin/collections/pages.
+  const heroBlock = (headline: string, subheadline: string): Block => ({
+    blockType: 'hero',
+    headline,
+    subheadline,
+    backgroundOverlay: 'gradient_dark',
+    alignment: 'left',
+    ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire' },
+    showStats: false,
+  })
+
+  const ctaBlock = (headline: string, sub: string): Block => ({
+    blockType: 'cta-banner',
+    headline,
+    subheadline: sub,
+    textColor: 'light',
+    alignment: 'center',
+    ctaPrimary: {
+      enabled: true,
+      label: 'Enquire Now',
+      link: '/enquire',
+      style: 'solid',
+    },
+  })
+
+  const textBlock = (paragraphs: string[]): Block => ({
+    blockType: 'text-block',
+    content: lexicalParagraphs(paragraphs),
+    width: 'medium',
+    alignment: 'left',
+  })
+
+  const twoCol = (left: string[], right: string[]): Block => ({
+    blockType: 'two-column',
+    leftContent: { type: 'text', text: lexicalParagraphs(left) },
+    rightContent: { type: 'text', text: lexicalParagraphs(right) },
+    columnRatio: '50_50',
+    verticalAlignment: 'top',
+  })
+
+  const statsCounters = (
+    headline: string,
+    stats: Array<{ value: string; suffix?: string; label: string }>,
+  ): Block => ({
+    blockType: 'stats-counters',
+    headline,
+    stats,
+    layout: 'grid_3',
+    animate: true,
+  })
+
+  const templates: Array<{
+    slug: string
+    title: string
+    layout: Block[]
+  }> = [
+    {
+      slug: 'template-landing-page',
+      title: '[TEMPLATE] Landing Page',
+      layout: [
+        heroBlock(
+          'Headline for this landing page',
+          'A short, benefit-focused subheadline goes here.',
+        ),
+        statsCounters('At a glance', [
+          { value: '50', suffix: '+', label: 'Stat one' },
+          { value: '20', suffix: '+', label: 'Stat two' },
+          { value: '10', suffix: '+', label: 'Stat three' },
+        ]),
+        twoCol(
+          ['Why this matters — short headline.', 'Two or three lines explaining the value.'],
+          ['Replace this column with content or an image block.'],
+        ),
+        ctaBlock("Ready to talk?", "Tell us what you're looking for."),
+        {
+          blockType: 'faq-accordion',
+          headline: 'Frequently Asked Questions',
+          source: 'from_collection',
+          allowMultipleOpen: false,
+          defaultOpen: 0,
+        },
+      ],
+    },
+    {
+      slug: 'template-about-us',
+      title: '[TEMPLATE] About Us',
+      layout: [
+        heroBlock('About us', 'A one-line statement of who we are.'),
+        twoCol(
+          ['Our story', 'Two or three lines covering when you started, why, who you serve.'],
+          ['Replace this column with a photo (use the image option on the two-column block).'],
+        ),
+        statsCounters('By the numbers', [
+          { value: '20', suffix: '+', label: 'Years' },
+          { value: '500', suffix: '+', label: 'Clients' },
+          { value: '2', label: 'Principal partners' },
+        ]),
+        twoCol(
+          ['Our values', '• Honest, jargon-free advice.\n• Information first, transactions second.\n• Education before recommendation.'],
+          ['Our approach', '• Understand your goals.\n• Map the options.\n• Document the rationale.'],
+        ),
+        {
+          blockType: 'testimonials',
+          headline: 'What our investors say',
+          testimonials: [
+            {
+              quote: 'Replace this with a real, attributable quote before publishing.',
+              authorName: 'Investor name',
+              authorTitle: 'Designation, City',
+              rating: 5,
+            },
+          ],
+          layout: 'carousel',
+        },
+        ctaBlock('Want to chat?', 'Drop us a line and we will get back the same day.'),
+      ],
+    },
+    {
+      slug: 'template-product-detail-marketing',
+      title: '[TEMPLATE] Product Detail (Marketing)',
+      layout: [
+        heroBlock('Product name', 'A one-line pitch for this product.'),
+        twoCol(
+          ['What it is', 'Three or four lines describing the product in plain English.'],
+          ['Who it suits', 'Three or four lines covering the ideal investor and risk tolerance.'],
+        ),
+        statsCounters('Quick facts', [
+          { value: '—', label: 'Indicative yield' },
+          { value: '—', label: 'Tenure' },
+          { value: '—', label: 'Min ticket' },
+        ]),
+        {
+          blockType: 'comparison-table',
+          headline: 'How it compares',
+          rows: [
+            {
+              rowLabel: 'Indicative yield',
+              values: [
+                { columnLabel: 'This product', cellValue: 'Indicative —' },
+                { columnLabel: 'Alternative', cellValue: 'Indicative —' },
+              ],
+            },
+          ],
+        },
+        {
+          blockType: 'faq-accordion',
+          headline: 'Frequently asked',
+          source: 'manual',
+          manualFAQs: [
+            {
+              question: 'Replace with a real question.',
+              answer: lexicalParagraphs(['Replace with a real answer.']),
+            },
+          ],
+          allowMultipleOpen: false,
+          defaultOpen: 0,
+        },
+        ctaBlock('Interested?', 'Tell us a bit about your situation and we will share what fits.'),
+      ],
+    },
+    {
+      slug: 'template-long-form-article',
+      title: '[TEMPLATE] Long-form Article',
+      layout: [
+        heroBlock('Article title', 'A one-line teaser or deck for the article.'),
+        textBlock([
+          'Opening paragraph — set up the problem or topic in two or three sentences.',
+          'Second paragraph — context. What changed, why it matters, who is affected.',
+          'Third paragraph — the core insight or argument.',
+        ]),
+        textBlock([
+          'Section heading (use formatting in the rich-text editor).',
+          'Two or three supporting paragraphs.',
+          'A concrete example helps here — replace with one that fits.',
+        ]),
+        textBlock([
+          'Closing section — what the reader should take away.',
+          'Optional: a practical next step they can take.',
+        ]),
+        ctaBlock('Want to discuss?', 'Reply with questions or share your situation.'),
+      ],
+    },
+    {
+      slug: 'template-simple-cta-page',
+      title: '[TEMPLATE] Simple CTA Page',
+      layout: [
+        heroBlock(
+          'A single-purpose page headline',
+          'One line of supporting copy that explains what the action is.',
+        ),
+        ctaBlock('Ready when you are', 'Tell us what you need.'),
+      ],
+    },
+  ]
+
+  for (const tpl of templates) {
+    const existing = await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: tpl.slug } },
+      limit: 1,
+    })
+    if (existing.totalDocs > 0) {
+      logger.info({ slug: tpl.slug }, 'Template already exists, skipping.')
+      continue
+    }
+    const created = await create({
+      collection: 'pages',
+      data: {
+        title: tpl.title,
+        slug: tpl.slug,
+        status: 'draft',
+        layout: tpl.layout,
+      },
+    })
+    logger.info({ slug: tpl.slug, id: created.id }, 'Template seeded as draft.')
+  }
+
+  logger.info(
+    { pages: pages.length, templates: templates.length },
+    'Pages seed complete.',
+  )
   process.exit(0)
 }
 

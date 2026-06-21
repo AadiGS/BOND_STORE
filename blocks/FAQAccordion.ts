@@ -5,7 +5,10 @@ import { blockNameField } from './_shared'
 
 export const FAQAccordion: Block = {
   slug: 'faq-accordion',
-  labels: { singular: 'FAQ Accordion', plural: 'FAQ Accordions' },
+  labels: {
+    singular: 'FAQ Accordion — Expandable Q&A list',
+    plural: 'FAQ Accordions',
+  },
   imageURL: previews.faqAccordion,
   imageAltText: 'FAQ accordion: collapsible question/answer rows.',
   fields: [

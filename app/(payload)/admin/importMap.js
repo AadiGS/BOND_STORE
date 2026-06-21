@@ -23,6 +23,7 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BondYieldPreview as BondYieldPreview_92dce46bc10dcf5964e68d806c9c3ce8 } from '../../../components/admin/BondYieldPreview'
 import { PageOutline as PageOutline_3cad7bb3bb9ebfcf8f837f8466416517 } from '../../../components/admin/PageOutline'
+import { BlockInserter as BlockInserter_c5f3e9c77931562276bdf69dc8ec30c4 } from '../../../components/admin/BlockInserter'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -52,5 +53,6 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/BondYieldPreview#BondYieldPreview": BondYieldPreview_92dce46bc10dcf5964e68d806c9c3ce8,
   "/components/admin/PageOutline#PageOutline": PageOutline_3cad7bb3bb9ebfcf8f837f8466416517,
+  "/components/admin/BlockInserter#BlockInserter": BlockInserter_c5f3e9c77931562276bdf69dc8ec30c4,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
