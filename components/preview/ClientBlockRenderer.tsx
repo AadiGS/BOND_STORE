@@ -1,6 +1,5 @@
 'use client'
 
-import { CalculatorEmbedBlock } from '@/components/blocks/CalculatorEmbedBlock'
 import { ComparisonTableBlock } from '@/components/blocks/ComparisonTableBlock'
 import { CTABannerBlock } from '@/components/blocks/CTABannerBlock'
 import { HeroBlock } from '@/components/blocks/HeroBlock'
@@ -20,6 +19,9 @@ const DATA_BACKED_BLOCKS = new Set([
   'featured-by-tag',
   'featured-by-id',
   'faq-accordion',
+  // CalculatorEmbedBlock is async (loads disclaimer from a global); preview
+  // can't render server-side fetches.
+  'calculator-embed',
 ])
 
 function PreviewPlaceholder({ blockType }: { blockType: string }) {
@@ -28,7 +30,9 @@ function PreviewPlaceholder({ blockType }: { blockType: string }) {
       ? 'Featured by Tag'
       : blockType === 'featured-by-id'
         ? 'Featured by ID'
-        : 'FAQ Accordion'
+        : blockType === 'calculator-embed'
+          ? 'Calculator'
+          : 'FAQ Accordion'
   return (
     <Section pad="sm">
       <Container>
@@ -63,7 +67,8 @@ const renderOne = (block: Block, i: number) => {
     case 'comparison-table':
       return <ComparisonTableBlock key={i} {...b} />
     case 'calculator-embed':
-      return <CalculatorEmbedBlock key={i} {...b} />
+      // handled via DATA_BACKED_BLOCKS placeholder below; case kept for clarity
+      return <PreviewPlaceholder key={i} blockType="calculator-embed" />
     case 'testimonials':
       return <TestimonialsBlock key={i} {...b} />
     case 'image-gallery':
