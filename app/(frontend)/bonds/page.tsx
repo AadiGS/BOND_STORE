@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { ArrowRight, BookOpen } from 'lucide-react'
 import Link from 'next/link'
 
 import { BondCard } from '@/components/product/BondCard'
@@ -12,7 +13,7 @@ import { getCompliance, queryBonds, type BondsQuery } from '@/lib/bonds-query'
 export const metadata: Metadata = {
   title: 'Bonds & NCDs | Satyakii Finadvisors',
   description:
-    'Browse listed corporate bonds and NCDs on NSE and BSE. Indicative yields, ratings, and tenures sourced as of the previous trading day.',
+    'Browse listed corporate bonds and NCDs on NSE and BSE. Yields, ratings, and tenures sourced as of the previous trading day.',
 }
 
 const parseCsv = (v: string | undefined): string[] =>
@@ -86,10 +87,42 @@ export default async function BondsListingPage({ searchParams }: Props) {
             Bonds & NCDs
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            Curated listed corporate bonds on NSE and BSE. All yields and prices
-            are indicative, sourced as of the previous trading day and subject
-            to change.
+            Curated listed corporate bonds on NSE and BSE. Yields and prices
+            are sourced as of the previous trading day and subject to change.
           </p>
+        </Container>
+      </Section>
+
+      {/* Why-Bonds spotlight strip — quick path to the guide for first-time
+          visitors before they parse a dense card list. */}
+      <Section pad="sm">
+        <Container>
+          <Link
+            href="/why-bonds"
+            className="group relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/[0.08] via-primary/[0.04] to-background p-5 transition hover:border-primary/50 hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6"
+          >
+            <div className="flex items-start gap-4 sm:items-center">
+              <div className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-primary/15 text-primary">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                  New to bonds?
+                </p>
+                <p className="mt-1 text-base font-semibold text-foreground sm:text-lg">
+                  Read the plain-English guide before you scroll the list.
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  YTM, credit ratings, duration, risks, and which type of
+                  bond fits which goal — explained without jargon.
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex flex-none items-center gap-1.5 self-start rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition group-hover:gap-2.5 sm:self-auto">
+              Read the guide
+              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            </span>
+          </Link>
         </Container>
       </Section>
 

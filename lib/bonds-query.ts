@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import type { Where } from 'payload'
 
+import { refreshBondMath, refreshBondsList } from './bond-refresh'
 import { getPayloadClient } from './payload'
 
 export type BondsQuery = {
@@ -112,7 +113,9 @@ export const queryBonds = cache(async (q: BondsQuery) => {
       depth: 2,
     })
     return {
-      docs: res.docs as unknown as Array<Record<string, unknown>>,
+      docs: refreshBondsList(
+        res.docs as unknown as Array<Record<string, unknown>>,
+      ),
       totalDocs: res.totalDocs,
       totalPages: res.totalPages,
       page: res.page ?? page,
@@ -131,7 +134,8 @@ export const getBondBySlug = cache(async (slug: string) => {
       limit: 1,
       depth: 2,
     })
-    return (res.docs[0] as unknown as Record<string, unknown> | undefined) ?? null
+    const doc = res.docs[0] as unknown as Record<string, unknown> | undefined
+    return doc ? refreshBondMath(doc) : null
   } catch {
     return null
   }
@@ -146,7 +150,8 @@ export const getBondByISIN = cache(async (isin: string) => {
       limit: 1,
       depth: 2,
     })
-    return (res.docs[0] as unknown as Record<string, unknown> | undefined) ?? null
+    const doc = res.docs[0] as unknown as Record<string, unknown> | undefined
+    return doc ? refreshBondMath(doc) : null
   } catch {
     return null
   }

@@ -9,7 +9,14 @@ import {
 import { createAuditHooks } from '../lib/audit-hooks'
 import { validateHexColor } from '../globals/_validators'
 
-const audit = createAuditHooks('badges', (doc) => (doc?.label as string) || (doc?.name as string))
+const audit = createAuditHooks(
+  'badges',
+  (doc) => (doc?.label as string) || (doc?.name as string),
+  {
+    afterChange: () => ({ layout: true as const }),
+    afterDelete: () => ({ layout: true as const }),
+  },
+)
 
 const appliesToOptions = [
   { label: 'Bonds', value: 'bonds' },

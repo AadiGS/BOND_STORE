@@ -2,6 +2,7 @@ import type { Field, GlobalConfig } from 'payload'
 
 import { readPublic, superAdminOnly } from './access'
 import { validateHexColor } from './_validators'
+import { globalRevalidateLayout } from '../lib/audit-hooks'
 
 const linkTypeOptions = [
   { label: 'Internal page', value: 'internal' },
@@ -62,6 +63,9 @@ export const Header: GlobalConfig = {
   },
   admin: {
     description: 'Top navigation, primary CTA, and optional announcement bar.',
+  },
+  hooks: {
+    afterChange: [globalRevalidateLayout('header')],
   },
   fields: [
     {

@@ -34,19 +34,62 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // Parse ?days=N. `Number.isFinite` is the right gate — `Number('')` is 0,
+  // `Number('foo')` is NaN, `Number('-3')` is -3. Only finite values are
+  // accepted; everything else falls back to the default. The `Math.max(1, …)`
+  // clamps so an explicit `?days=0` deletes everything older than 1 day
+  // rather than silently reverting to 90.
   const daysParam = req.nextUrl.searchParams.get('days')
-  const days = daysParam ? Math.max(1, Number(daysParam) || DEFAULT_RETENTION_DAYS) : DEFAULT_RETENTION_DAYS
+  const parsed = daysParam !== null ? Number(daysParam) : NaN
+  const days = Number.isFinite(parsed)
+    ? Math.max(1, Math.floor(parsed))
+    : DEFAULT_RETENTION_DAYS
   const cutoff = new Date()
   cutoff.setDate(cutoff.getDate() - days)
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const result = await (payload.delete as (a: any) => Promise<{ docs: unknown[] }>)({
+    // Payload's bulk `delete` returns `{ docs, errors }`. `docs` are the
+    // successfully deleted rows; `errors` lists per-row failures (e.g. a
+    // row-level access hook threw). We treat per-row errors as partial
+    // success and report both counts so the caller can react.
+    const result = (await (payload.delete as (
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      a: any,
+    ) => Promise<{ docs?: unknown[]; errors?: unknown[] }>)({
       collection: 'audit-logs',
       where: { timestamp: { less_than: cutoff.toISOString() } },
       overrideAccess: true, // we already checked role above
-    })
-    const deletedCount = Array.isArray(result?.docs) ? result.docs.length : 0
+    })) ?? {}
+    const deletedCount = Array.isArray(result.docs) ? result.docs.length : 0
+    const errors = Array.isArray(result.errors) ? result.errors : []
+    const errorCount = errors.length
+
+    if (errorCount > 0) {
+      logger.warn(
+        {
+          days,
+          deletedCount,
+          errorCount,
+          triggeredBy: (user as { email?: string }).email,
+          errors,
+        },
+        'Audit log cleanup completed with per-row errors.',
+      )
+      // 207 Multi-Status: partial success.
+      return NextResponse.json(
+        {
+          ok: false,
+          partial: true,
+          deletedCount,
+          errorCount,
+          retentionDays: days,
+          cutoff: cutoff.toISOString(),
+          error: `Cleanup completed with ${errorCount} per-row failure${errorCount === 1 ? '' : 's'}. See server logs for details.`,
+        },
+        { status: 207 },
+      )
+    }
+
     logger.info(
       { days, deletedCount, triggeredBy: (user as { email?: string }).email },
       'Audit log cleanup completed.',

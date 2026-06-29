@@ -50,6 +50,17 @@ export default buildConfig({
     importMap: {
       baseDir: path.resolve(dirname),
     },
+    // Admin favicon resolves to the current Brand.favicon (or Brand.logoLight)
+    // via the /api/favicon route, so it stays in sync whenever the editor
+    // uploads a new logo.
+    meta: {
+      titleSuffix: ' — Satyakii Finadvisors',
+      icons: [
+        { rel: 'icon', type: 'image/png', url: '/api/favicon' },
+        { rel: 'shortcut icon', type: 'image/png', url: '/api/favicon' },
+        { rel: 'apple-touch-icon', type: 'image/png', url: '/api/favicon' },
+      ],
+    },
     livePreview: {
       url: ({
         collectionConfig,

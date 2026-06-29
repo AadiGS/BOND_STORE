@@ -9,7 +9,17 @@ import {
 import { createAuditHooks } from '../lib/audit-hooks'
 import { validateMaxLen } from '../globals/_validators'
 
-const audit = createAuditHooks('faqs', (doc) => doc?.question as string)
+const audit = createAuditHooks(
+  'faqs',
+  (doc) => doc?.question as string,
+  {
+    // FAQs surface in FAQ-accordion blocks across multiple pages — broad
+    // layout invalidation is simpler than tracking which Pages reference
+    // which FAQ category.
+    afterChange: () => ({ layout: true as const }),
+    afterDelete: () => ({ layout: true as const }),
+  },
+)
 
 const categoryOptions = [
   { label: 'General', value: 'general' },

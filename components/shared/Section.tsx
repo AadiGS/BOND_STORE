@@ -14,9 +14,9 @@ type Props = {
 
 const PAD: Record<NonNullable<Props['pad']>, string> = {
   none: '',
-  sm: 'py-8 sm:py-10',
-  md: 'py-12 sm:py-16',
-  lg: 'py-16 sm:py-24',
+  sm: 'py-6 sm:py-8 lg:py-10',
+  md: 'py-10 sm:py-12 lg:py-16',
+  lg: 'py-12 sm:py-16 lg:py-24',
 }
 
 export function Section({

@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { readPublic, superAdminOnly } from './access'
 import { validateRequiredEmail } from './_validators'
+import { globalRevalidateLayout } from '../lib/audit-hooks'
 
 export const Brand: GlobalConfig = {
   slug: 'brand',
@@ -13,6 +14,9 @@ export const Brand: GlobalConfig = {
   admin: {
     description:
       'Site identity: name, tagline, logos, primary contact channels and social links.',
+  },
+  hooks: {
+    afterChange: [globalRevalidateLayout('brand')],
   },
   fields: [
     {

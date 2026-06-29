@@ -22,12 +22,17 @@ import {
 } from '@/lib/insights-query'
 import { getHeadingsFromLexical } from '@/lib/lexical-headings'
 import { getPayloadClient } from '@/lib/payload'
+import { getSiteSettings } from '@/lib/site-settings'
 
 type Params = {
   params: Promise<{ slug: string }>
 }
 
 export async function generateStaticParams() {
+  // Skip static generation when insights are disabled. The route still
+  // resolves dynamically and 404s in the handler below.
+  const settings = await getSiteSettings()
+  if (!settings.insightsEnabled) return []
   const slugs = await getAllInsightSlugs()
   return slugs.map((slug) => ({ slug }))
 }
@@ -66,6 +71,9 @@ async function getStandardBondDisclaimer(): Promise<unknown> {
 }
 
 export default async function InsightDetailPage({ params }: Params) {
+  const settings = await getSiteSettings()
+  if (!settings.insightsEnabled) notFound()
+
   const { slug } = await params
   const insight = await getInsightBySlug(slug)
   if (!insight) notFound()
@@ -86,11 +94,12 @@ export default async function InsightDetailPage({ params }: Params) {
   const headings = getHeadingsFromLexical(insight.content)
   const categoryLabel = getCategoryLabel(insight.category)
 
+  // HR4: never hardcode contact details. Compliance global is the only
+  // source. If the global is unreachable or the field is empty, suppress
+  // the comments-disabled line entirely rather than ship a wrong email.
   const grievanceEmail =
-    (
-      (compliance as { grievanceOfficer?: { email?: string } } | null)
-        ?.grievanceOfficer?.email
-    ) ?? 'grievance@satyakii.com'
+    (compliance as { grievanceOfficer?: { email?: string } } | null)
+      ?.grievanceOfficer?.email ?? null
 
   // Absolute URL for share intents. Falls back to a relative path if the env
   // var is missing in dev — share dialogs will still open, just with a partial
@@ -296,15 +305,31 @@ export default async function InsightDetailPage({ params }: Params) {
             </div>
           ) : null}
           <p className="mt-6 text-xs text-muted">
-            Comments are not enabled on insights. To share feedback or report an
-            issue, please email{' '}
-            <a
-              href={`mailto:${grievanceEmail}`}
-              className="underline hover:text-primary"
-            >
-              {grievanceEmail}
-            </a>
-            .
+            {grievanceEmail ? (
+              <>
+                Comments are not enabled on insights. To share feedback or
+                report an issue, please email{' '}
+                <a
+                  href={`mailto:${grievanceEmail}`}
+                  className="underline hover:text-primary"
+                >
+                  {grievanceEmail}
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                Comments are not enabled on insights. To share feedback, please
+                reach our Grievance Officer via the contact details on the{' '}
+                <Link
+                  href="/grievance-redressal"
+                  className="underline hover:text-primary"
+                >
+                  Grievance Redressal
+                </Link>{' '}
+                page.
+              </>
+            )}
           </p>
         </Container>
       </Section>

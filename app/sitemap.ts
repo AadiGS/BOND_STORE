@@ -14,6 +14,7 @@
 import type { MetadataRoute } from 'next'
 
 import { getPayloadClient } from '@/lib/payload'
+import { getSiteSettings } from '@/lib/site-settings'
 
 type AnyRecord = Record<string, unknown>
 
@@ -21,13 +22,12 @@ const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 ).replace(/\/$/, '')
 
-const STATIC_ROUTES: MetadataRoute.Sitemap = [
+const STATIC_ROUTES_ALWAYS: MetadataRoute.Sitemap = [
   { url: `${siteUrl}/`, changeFrequency: 'weekly', priority: 1.0 },
   { url: `${siteUrl}/bonds`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${siteUrl}/mutual-funds`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${siteUrl}/products`, changeFrequency: 'weekly', priority: 0.7 },
-  { url: `${siteUrl}/pre-ipo`, changeFrequency: 'weekly', priority: 0.6 },
-  { url: `${siteUrl}/insights`, changeFrequency: 'weekly', priority: 0.8 },
+  // /pre-ipo deprecated Phase 13 — route permanent-redirects to /products.
   { url: `${siteUrl}/compare`, changeFrequency: 'monthly', priority: 0.5 },
   { url: `${siteUrl}/enquire`, changeFrequency: 'monthly', priority: 0.6 },
   { url: `${siteUrl}/privacy-policy`, changeFrequency: 'yearly', priority: 0.3 },
@@ -36,6 +36,13 @@ const STATIC_ROUTES: MetadataRoute.Sitemap = [
   { url: `${siteUrl}/cookie-policy`, changeFrequency: 'yearly', priority: 0.3 },
   { url: `${siteUrl}/grievance-redressal`, changeFrequency: 'yearly', priority: 0.3 },
 ]
+
+// Insights are guarded by the insightsEnabled feature flag.
+const STATIC_ROUTE_INSIGHTS: MetadataRoute.Sitemap[number] = {
+  url: `${siteUrl}/insights`,
+  changeFrequency: 'weekly',
+  priority: 0.8,
+}
 
 const lastMod = (d: AnyRecord): Date | undefined => {
   const v = d.updatedAt
@@ -60,11 +67,16 @@ const findOrEmpty = async (
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const settings = await getSiteSettings()
+  const staticRoutes = settings.insightsEnabled
+    ? [...STATIC_ROUTES_ALWAYS, STATIC_ROUTE_INSIGHTS]
+    : STATIC_ROUTES_ALWAYS
+
   let payload: Awaited<ReturnType<typeof getPayloadClient>>
   try {
     payload = await getPayloadClient()
   } catch {
-    return STATIC_ROUTES.map((r) => ({ ...r, lastModified: new Date() }))
+    return staticRoutes.map((r) => ({ ...r, lastModified: new Date() }))
   }
 
   const activeWhere = { status: { equals: 'active' } }
@@ -73,7 +85,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     findOrEmpty(payload, 'bonds', activeWhere, 1000),
     findOrEmpty(payload, 'mutual-funds', activeWhere, 1000),
     findOrEmpty(payload, 'other-products', activeWhere, 500),
-    findOrEmpty(payload, 'insights', publishedWhere, 1000),
+    settings.insightsEnabled
+      ? findOrEmpty(payload, 'insights', publishedWhere, 1000)
+      : Promise.resolve([] as AnyRecord[]),
     findOrEmpty(payload, 'pages', publishedWhere, 500),
   ])
 
@@ -106,11 +120,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .filter((x): x is NonNullable<typeof x> => x !== null)
 
   return [
-    ...STATIC_ROUTES.map((r) => ({ ...r, lastModified: new Date() })),
+    ...staticRoutes.map((r) => ({ ...r, lastModified: new Date() })),
     ...fromDocs(bonds, '/bonds', 0.8, 'daily'),
     ...fromDocs(mfs, '/mutual-funds', 0.7, 'daily'),
     ...fromDocs(others, '/products', 0.5, 'weekly'),
-    ...fromDocs(insights, '/insights', 0.7, 'monthly'),
+    ...(settings.insightsEnabled ? fromDocs(insights, '/insights', 0.7, 'monthly') : []),
     ...fromDocs(pages, '', 0.6, 'monthly', true),
   ]
 }

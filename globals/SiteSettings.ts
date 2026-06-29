@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { readPublic, superAdminOnly } from '../access'
+import { globalRevalidateLayout } from '../lib/audit-hooks'
 
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
@@ -12,6 +13,9 @@ export const SiteSettings: GlobalConfig = {
   admin: {
     description:
       'Feature flags that control which public catalog routes are exposed. Schemas and admin remain unchanged — drafts can be authored before going live.',
+  },
+  hooks: {
+    afterChange: [globalRevalidateLayout('site-settings')],
   },
   fields: [
     {
@@ -41,10 +45,19 @@ export const SiteSettings: GlobalConfig = {
             {
               name: 'preIPOPageEnabled',
               type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'DEPRECATED (Phase 13). The standalone /pre-ipo route now permanently redirects to /products. Pre-IPO content lives within the Other Products page as a section. This flag is retained only to avoid breaking historical references; leave it OFF.',
+              },
+            },
+            {
+              name: 'insightsEnabled',
+              type: 'checkbox',
               defaultValue: true,
               admin: {
                 description:
-                  "When on: /pre-ipo renders the marketing page from Pages with slug 'pre-ipo'. When off: 404.",
+                  'When on (default): /insights listing, /insights/[slug] articles, and the "From our research desk" section on the homepage all render normally. When off: both insight routes return 404 and the homepage section is hidden.',
               },
             },
             {
@@ -84,7 +97,11 @@ export const SiteSettings: GlobalConfig = {
             {
               name: 'showPreIPOInNav',
               type: 'checkbox',
-              defaultValue: true,
+              defaultValue: false,
+              admin: {
+                description:
+                  'DEPRECATED (Phase 13). Pre-IPO is no longer a standalone page; if you keep a "Pre-IPO" nav link in the Header global, point it at /products#pre-ipo-equity (or just remove the link).',
+              },
             },
             {
               name: 'showMoreProductsInNav',

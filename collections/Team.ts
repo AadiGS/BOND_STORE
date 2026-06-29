@@ -13,7 +13,11 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('team')
+const audit = createAuditHooks('team', undefined, {
+  // Team members render as authors on insights + on About page.
+  afterChange: () => ({ layout: true as const }),
+  afterDelete: () => ({ layout: true as const }),
+})
 import { validateMaxLen, validateRequiredEmail } from '../globals/_validators'
 import { slugify } from '../lib/slugify'
 

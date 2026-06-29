@@ -1,13 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { OtherProductsPage } from '@/components/marketing/OtherProductsPage'
 import { OtherProductCard } from '@/components/product/OtherProductCard'
 import { ProductsFilterSidebar } from '@/components/product/ProductsFilterSidebar'
-import { BlockRenderer } from '@/components/shared/BlockRenderer'
 import { Container } from '@/components/shared/Container'
-import { MarketingFallback } from '@/components/shared/MarketingFallback'
 import { Section } from '@/components/shared/Section'
-import { getPageBySlug } from '@/lib/pages'
 import {
   PRODUCT_CATEGORY_LABEL,
   queryProducts,
@@ -33,26 +31,12 @@ type Props = {
 export default async function ProductsListingPage({ searchParams }: Props) {
   const settings = await getSiteSettings()
 
+  // Catalog disabled → render the bespoke marketing page (Phase 15).
+  // We DO NOT pull from the Pages collection here. Saaransh cannot edit
+  // this page from admin — to change copy, the developer edits
+  // components/marketing/OtherProductsPage.tsx. See docs/admin-guide.md.
   if (!settings.otherProductsListingEnabled) {
-    const marketingPage = await getPageBySlug('more-products')
-    if (marketingPage?.layout && marketingPage.layout.length > 0) {
-      return <BlockRenderer layout={marketingPage.layout} />
-    }
-    return (
-      <MarketingFallback
-        eyebrow="Other Products"
-        headline="Other Products We Offer"
-        subheadline="Beyond bonds and mutual funds, we help with the rest of your financial life — fixed deposits, insurance, loans, and estate planning."
-        bullets={[
-          'Fixed deposits from leading banks and NBFCs.',
-          'Term life, health and general insurance — multiple insurers.',
-          'Home, mortgage, and business loans through partner lenders.',
-          'Estate planning and succession structuring with empanelled advisors.',
-        ]}
-        enquireType="other"
-        footnote="Rates and terms shown elsewhere on the site, when present, are indicative. Eligibility and final terms are at the discretion of each provider."
-      />
-    )
+    return <OtherProductsPage />
   }
 
   const sp = await searchParams

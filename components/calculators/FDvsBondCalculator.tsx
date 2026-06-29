@@ -88,9 +88,9 @@ export function FDvsBondCalculator({ headline, subheadline }: Props) {
         <p className="mt-2 text-sm text-muted">{subheadline}</p>
       ) : (
         <p className="mt-2 text-sm text-muted">
-          Compare indicative post-tax outcomes of a bank FD against a listed
-          bond held to maturity, given your tax bracket and reinvestment
-          assumption. Outputs are illustrative.
+          Compare post-tax outcomes of a bank FD against a listed bond held
+          to maturity, given your tax bracket and reinvestment assumption.
+          Outputs are illustrative.
         </p>
       )}
 
@@ -135,7 +135,7 @@ export function FDvsBondCalculator({ headline, subheadline }: Props) {
         />
         <NumberInput
           id="fb-ytm"
-          label="Bond Indicative YTM (% p.a.)"
+          label="Bond YTM (% p.a.)"
           value={bondYTM}
           onChange={setBondYTM}
           min={0}
@@ -240,7 +240,7 @@ export function FDvsBondCalculator({ headline, subheadline }: Props) {
             {result.data.comparison.winner === 'tie' ? (
               <p className="mt-3 text-sm">
                 FD and bond produce roughly equal post-tax earnings over the
-                chosen tenure. Indicative.
+                chosen tenure.
               </p>
             ) : (
               <>

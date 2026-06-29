@@ -209,3 +209,54 @@ Set up these alerts on day one:
 - **`pnpm audit`**: monthly, run from local and confirm zero vulnerabilities. If any appear, see `security.md` §8 for the overrides pattern.
 
 Plan a Phase 12 budget for: nonced CSP, dynamic OG image generation, Redis-backed rate limiting, automated a11y testing in CI, NAV / price auto-refresh feeds.
+
+---
+
+## 10. On-demand revalidation (Phase 14)
+
+The public site uses Next.js static generation. Admin saves invalidate the affected static paths through a Payload hook → `/api/revalidate` round-trip. There is **no time-based ISR** — pages stay fully static between admin saves.
+
+### Required production environment
+
+| Variable | Notes |
+|---|---|
+| `REVALIDATION_SECRET` | 64-char hex. Generate fresh per environment with `openssl rand -hex 32`. Must match between Payload (hook caller) and `/api/revalidate` (handler). |
+| `NEXT_PUBLIC_SITE_URL` | Must be the actual production URL (e.g. `https://satyakiifinadvisors.com`), reachable from the Node process running Payload. The revalidation HTTP call is `POST ${NEXT_PUBLIC_SITE_URL}/api/revalidate` — if this URL is wrong, the call lands somewhere else or fails. |
+
+Both must be set. If `REVALIDATION_SECRET` is missing, the endpoint returns HTTP 503 and the hook logs a warning. Admin saves still complete successfully; the public site just won't reflect the change until the next deploy or a manual rebuild. **Fail-loud, fail-safe** — no silent corruption.
+
+### Fail modes
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| Admin save succeeds but `/bonds/[slug]` shows old content after refresh | `REVALIDATION_SECRET` missing in prod env | Set the env var, redeploy |
+| Server logs show `revalidate POST returned non-OK status: 401` | Secret mismatch between Payload env and revalidate endpoint env | Confirm both processes read the same env value |
+| Server logs show `revalidate POST threw: ECONNREFUSED` | `NEXT_PUBLIC_SITE_URL` points to an unreachable host | Set to the real production URL; if behind a load balancer, ensure the LB accepts traffic from the Payload process |
+| All admin saves trigger revalidate but pages still stale | Build is hitting a CDN that ignores the Next.js revalidation signal | Add appropriate cache headers / surrogate-key purging at the CDN layer |
+
+### Monitoring (recommended)
+
+Set up an alert on the `/api/revalidate` endpoint:
+
+- **Vercel**: enable Speed Insights + Functions logs; filter on `revalidate POST returned non-OK` warnings
+- **Self-hosted**: tail Pino logs for the strings `revalidation completed` (success) and `revalidate POST` (warnings). Alert on a sustained absence of the success line.
+- Spot-check the `audit-logs` collection: every admin save should produce two entries — the standard create/update/delete entry AND a `revalidate` entry with the affected paths in `metadata`. If the second entry stops appearing, the hook is silently failing.
+
+### What invalidates what
+
+| Save | Paths revalidated |
+|---|---|
+| Bond create/update | `/bonds/<slug>` + `/bonds` + `/` |
+| Bond delete | `/bonds` + `/` |
+| Mutual Fund create/update | `/mutual-funds/<slug>` + `/mutual-funds` + `/` |
+| Other Product create/update | `/products/<slug>` + `/products` + `/` |
+| Insight create/update | `/insights/<slug>` + `/insights` + `/` |
+| Page create/update | `/<slug>` (or `/` if slug is `home`) + `/` |
+| Issuer / AMC change | broad `/bonds` or `/mutual-funds` + `/` (cascades to all docs) |
+| Banner / FAQ / Tag / Badge / Media / Menu / Team change | root layout (`revalidatePath('/', 'layout')`) — cascades to every page |
+| Any Global save (Brand, Header, Footer, Compliance, LegalBlocks, Site Settings, Theme, Email Settings) | root layout — cascades to every page |
+
+### Rate limit
+
+The `/api/revalidate` endpoint allows **100 hits / minute / IP** via the shared in-memory limiter (`lib/rate-limit.ts`). A burst admin action that touches a dozen documents fans out into 12 revalidation calls — well inside the budget. Per-process counter means the limit resets per Node instance restart; for a multi-instance prod deploy, swap to Redis (same caveat as the existing rate limiter).
+

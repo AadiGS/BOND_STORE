@@ -15,6 +15,15 @@ import { withPayload } from '@payloadcms/next/withPayload'
  * When adding ANY new third-party script (analytics, chat widget, payment SDK,
  * etc.), extend the relevant directive here AND log a comment with the reason.
  */
+// Only emit `upgrade-insecure-requests` when the production origin is actually
+// HTTPS. Otherwise running `pnpm start` locally (plain HTTP on the LAN) breaks
+// CSS/JS loading because the browser tries to upgrade those subresource
+// requests to HTTPS against a server that only serves HTTP — symptom is
+// "site loads fine on localhost but no styles on a network IP".
+const productionIsHttps =
+  process.env.NODE_ENV === 'production' &&
+  (process.env.NEXT_PUBLIC_SITE_URL ?? '').startsWith('https://')
+
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
@@ -28,7 +37,7 @@ const csp = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",
-  process.env.NODE_ENV === 'production' ? 'upgrade-insecure-requests' : '',
+  productionIsHttps ? 'upgrade-insecure-requests' : '',
 ]
   .filter(Boolean)
   .join('; ')
@@ -52,7 +61,7 @@ const baseSecurityHeaders = [
   },
 ]
 
-if (process.env.NODE_ENV === 'production') {
+if (productionIsHttps) {
   baseSecurityHeaders.push({
     key: 'Strict-Transport-Security',
     value: 'max-age=63072000; includeSubDomains; preload',

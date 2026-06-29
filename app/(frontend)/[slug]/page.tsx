@@ -10,6 +10,7 @@ const RESERVED_SLUGS = new Set([
   'mutual-funds',
   'products',
   'pre-ipo',
+  'why-bonds',
   'insights',
   'enquire',
   'thank-you',

@@ -1,9 +1,11 @@
 import 'dotenv/config'
 import { getPayload } from 'payload'
 
-import { lexicalParagraphs } from '../globals/_lexical'
+import { lexicalDoc, lexicalParagraphs } from '../globals/_lexical'
 import config from '../payload.config'
 import { logger } from '../lib/logger'
+import { LEGAL_PAGES } from './_legal-pages'
+import { MARKETING_PAGES } from './_marketing-pages'
 
 type Block = Record<string, unknown> & { blockType: string }
 
@@ -27,16 +29,6 @@ async function ensureTag(
   return created.id
 }
 
-const placeholderLegalCopy = (kind: string): Block => ({
-  blockType: 'text-block',
-  content: lexicalParagraphs([
-    `${kind} — placeholder.`,
-    'This page is a placeholder. Replace with finalized legal copy from your lawyer before launch.',
-    'Until then, this text exists only to ensure the page route resolves and the layout renders.',
-  ]),
-  width: 'medium',
-  alignment: 'left',
-})
 
 async function seedPages() {
   if (!process.env.DATABASE_URL || !process.env.PAYLOAD_SECRET) {
@@ -361,190 +353,17 @@ async function seedPages() {
         },
       ],
     },
-    { slug: 'disclaimers', title: 'Disclaimers', layout: [placeholderLegalCopy('Disclaimers')] },
-    { slug: 'privacy-policy', title: 'Privacy Policy', layout: [placeholderLegalCopy('Privacy Policy')] },
-    { slug: 'terms', title: 'Terms of Service', layout: [placeholderLegalCopy('Terms of Service')] },
-    { slug: 'cookie-policy', title: 'Cookie Policy', layout: [placeholderLegalCopy('Cookie Policy')] },
-    { slug: 'grievance-redressal', title: 'Grievance Redressal', layout: [placeholderLegalCopy('Grievance Redressal')] },
-    {
-      slug: 'mutual-funds',
-      title: 'Mutual Funds',
-      layout: [
-        {
-          blockType: 'hero',
-          headline: 'Mutual Funds with Satyakii',
-          subheadline:
-            'We help you choose mutual fund schemes from leading AMCs for SIP and lumpsum investing. Personalised guidance for first-time investors and seasoned portfolios.',
-          backgroundOverlay: 'gradient_dark',
-          alignment: 'left',
-          ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire?type=mutual_fund' },
-          showStats: false,
-        },
-        {
-          blockType: 'two-column',
-          leftContent: {
-            type: 'text',
-            text: lexicalParagraphs([
-              'Why work with us for mutual funds:',
-              '• Direct plans wherever available — lower expense ratios than regular plans.',
-              '• Schemes from 25+ AMCs covering equity, hybrid, and debt categories.',
-              '• Goal-aligned advice. We do not chase commissions; we chase fit.',
-              '• Offline transaction support through our partner platform — no app to learn.',
-            ]),
-          },
-          rightContent: { type: 'text', text: lexicalParagraphs([
-            'Past performance is historical and not indicative of future returns. Mutual fund investments are subject to market risks. Read all scheme-related documents carefully before investing.',
-          ]) },
-          columnRatio: '60_40',
-          verticalAlignment: 'top',
-        },
-        {
-          blockType: 'stats-counters',
-          headline: 'At a glance',
-          stats: [
-            { value: '200', suffix: '+', label: 'Schemes covered' },
-            { value: '25', suffix: '+', label: 'AMCs' },
-            { value: 'Direct', label: 'Plans available' },
-          ],
-          layout: 'grid_3',
-          animate: true,
-        },
-        {
-          blockType: 'cta-banner',
-          headline: 'Have a goal in mind?',
-          subheadline: "Tell us about it and we'll suggest a fit.",
-          textColor: 'light',
-          alignment: 'center',
-          ctaPrimary: {
-            enabled: true,
-            label: 'Enquire Now',
-            link: '/enquire?type=mutual_fund',
-            style: 'solid',
-          },
-        },
-      ],
-    },
-    {
-      slug: 'pre-ipo',
-      title: 'Pre-IPO Equity',
-      layout: [
-        {
-          blockType: 'hero',
-          headline: 'Pre-IPO Equity',
-          subheadline: 'Late-stage private equity access for accredited investors.',
-          backgroundOverlay: 'gradient_dark',
-          alignment: 'left',
-          ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire?type=other_product' },
-          showStats: false,
-        },
-        {
-          blockType: 'two-column',
-          leftContent: {
-            type: 'text',
-            text: lexicalParagraphs([
-              'What pre-IPO investing means:',
-              'You buy equity in a company that is privately held but expected to list publicly within 6–24 months (sometimes longer). The deal flow typically comes via brokers, ESOP secondaries, or private placements.',
-              'The thesis is that listing creates a price discovery event that may unlock value above the entry valuation. The reality is that listings can be delayed, valuations can be cut, and liquidity until then is essentially zero.',
-            ]),
-          },
-          rightContent: { type: 'text', text: lexicalParagraphs(['']) },
-          columnRatio: '60_40',
-          verticalAlignment: 'top',
-        },
-        {
-          blockType: 'text-block',
-          content: lexicalParagraphs([
-            'Important — pre-IPO is high-risk:',
-            'High ticket size — typically ₹25 Lakh and above per opportunity.',
-            'Illiquid until a listing event; expect 6–24 months lock-up, sometimes longer.',
-            'Valuations are private and indicative; mark-to-market is not standardized.',
-            'Suitable only for investors with capacity to absorb a full loss of capital. Treat any indicative IRR or "expected return" claim with skepticism — pre-IPO is closer to venture capital than to listed equity.',
-          ]),
-          width: 'medium',
-          alignment: 'left',
-        },
-        {
-          blockType: 'cta-banner',
-          headline: 'Discuss a pre-IPO opportunity',
-          subheadline: 'Share your accreditation context and we will share what we have.',
-          textColor: 'light',
-          alignment: 'center',
-          ctaPrimary: {
-            enabled: true,
-            label: 'Enquire Now',
-            link: '/enquire?type=other_product',
-            style: 'solid',
-          },
-        },
-      ],
-    },
-    {
-      slug: 'more-products',
-      title: 'Other Products',
-      layout: [
-        {
-          blockType: 'hero',
-          headline: 'Other Products We Offer',
-          subheadline:
-            'Beyond bonds and mutual funds, we help with the rest of your financial life.',
-          backgroundOverlay: 'gradient_dark',
-          alignment: 'left',
-          ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire?type=other_product' },
-          showStats: false,
-        },
-        {
-          blockType: 'two-column',
-          leftContent: {
-            type: 'text',
-            text: lexicalParagraphs([
-              'Fixed Deposits',
-              'Curated FDs from leading banks and NBFCs. Indicative rates and DICGC coverage explained clearly before you commit.',
-            ]),
-          },
-          rightContent: {
-            type: 'text',
-            text: lexicalParagraphs([
-              'Insurance',
-              'Term life, health, and general insurance from partner insurers. We help you compare structure, exclusions, and claim records before choosing.',
-            ]),
-          },
-          columnRatio: '50_50',
-          verticalAlignment: 'top',
-        },
-        {
-          blockType: 'two-column',
-          leftContent: {
-            type: 'text',
-            text: lexicalParagraphs([
-              'Loans',
-              'Home, mortgage, and business loans through partner lenders. Indicative rates only — final terms always at the lender\'s discretion.',
-            ]),
-          },
-          rightContent: {
-            type: 'text',
-            text: lexicalParagraphs([
-              'Estate Planning',
-              'Succession structuring, wills, and trust setups with empanelled advisors. A future-self gift, especially for HNI portfolios.',
-            ]),
-          },
-          columnRatio: '50_50',
-          verticalAlignment: 'top',
-        },
-        {
-          blockType: 'cta-banner',
-          headline: 'Not sure which fits?',
-          subheadline: 'Share a quick note about what you need.',
-          textColor: 'light',
-          alignment: 'center',
-          ctaPrimary: {
-            enabled: true,
-            label: 'Enquire Now',
-            link: '/enquire?type=other_product',
-            style: 'solid',
-          },
-        },
-      ],
-    },
+    // Legal pages (privacy-policy / terms / disclaimers / cookie-policy /
+    // grievance-redressal) are upserted in a dedicated loop further below
+    // so they can carry long-form Lexical content + adminNote AND respect
+    // the "only overwrite when status === 'draft'" rule.
+    // Marketing pages (mutual-funds, more-products) are upserted in a
+    // dedicated loop further below via scripts/_marketing-pages.ts so
+    // they can carry long-form Lexical content + adminNote AND respect
+    // the "only overwrite when status === draft" rule.
+    //
+    // The deprecated /pre-ipo Page record is deleted (not seeded) — its
+    // content has moved into the Other Products page as a section.
   ]
 
   for (const page of pages) {
@@ -570,6 +389,315 @@ async function seedPages() {
       { slug: page.slug, id: created.id },
       'Page seeded.',
     )
+  }
+
+  /* ─────────────────────── Legal pages upsert ───────────────────────
+   * 5 statutory pages — privacy-policy / terms / disclaimers /
+   * cookie-policy / grievance-redressal.
+   *
+   * Overwrite policy:
+   *   - Page absent → create as 'draft' so counsel reviews before publish.
+   *   - Page exists, status='draft' → refresh with seed content.
+   *   - Page exists, status='published' AND contains the legacy placeholder
+   *     string ("— placeholder.") → STILL overwrite. These are unfinished
+   *     legacy pages from the previous seed; not real editor content.
+   *   - Page exists, status='published' with real content → SKIP. An editor
+   *     has reviewed and published; we must not trample. */
+
+  // Detect the legacy "Replace with finalized legal copy from your lawyer"
+  // placeholder so re-runs of this seed can replace it even on published pages.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const isLegacyPlaceholder = (doc: any): boolean => {
+    const layout = doc?.layout
+    if (!Array.isArray(layout) || layout.length === 0) return false
+    const serialized = JSON.stringify(layout)
+    return (
+      serialized.includes('— placeholder.') ||
+      serialized.includes('— placeholder.') ||
+      serialized.includes('placeholder. Replace with finalized legal copy')
+    )
+  }
+
+  for (const lp of LEGAL_PAGES) {
+    const block: Block = {
+      blockType: 'text-block',
+      content: lexicalDoc(lp.nodes),
+      width: 'medium',
+      alignment: 'left',
+    }
+
+    const existing = await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: lp.slug } },
+      limit: 1,
+      depth: 0,
+    })
+
+    if (existing.totalDocs > 0) {
+      const doc = existing.docs[0] as unknown as {
+        id: string | number
+        status?: string
+        layout?: unknown
+      }
+      const isPlaceholder = isLegacyPlaceholder(doc)
+      if (doc.status === 'published' && !isPlaceholder) {
+        logger.info(
+          { slug: lp.slug, id: doc.id },
+          'Legal page already published with real content; skipping (admin-edited content preserved).',
+        )
+        continue
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (payload as any).update({
+        collection: 'pages',
+        id: doc.id,
+        data: {
+          title: lp.title,
+          // Preserve published state if we are only replacing legacy placeholder.
+          status: doc.status === 'published' ? 'published' : 'draft',
+          metaTitle: lp.metaTitle,
+          metaDescription: lp.metaDescription,
+          adminNote: lp.adminNote,
+          layout: [block],
+        },
+      })
+      logger.info(
+        { slug: lp.slug, id: doc.id, wasPlaceholder: isPlaceholder },
+        isPlaceholder
+          ? 'Legacy placeholder content replaced with full legal copy.'
+          : 'Legal page draft refreshed with current seed content.',
+      )
+      continue
+    }
+
+    const created = await create({
+      collection: 'pages',
+      data: {
+        title: lp.title,
+        slug: lp.slug,
+        status: 'draft',
+        metaTitle: lp.metaTitle,
+        metaDescription: lp.metaDescription,
+        adminNote: lp.adminNote,
+        layout: [block],
+      },
+    })
+    logger.info(
+      { slug: lp.slug, id: created.id, title: lp.title },
+      'Legal page seeded as draft.',
+    )
+  }
+
+  /* ───────────── Marketing pages upsert ─────────────
+   * Mutual Funds and Other Products pages (Phase 13). Long-form layout
+   * authored in scripts/_marketing-pages.ts. Same overwrite policy as
+   * the legal pages: overwrite when existing page is `draft` or still
+   * holds the auto-seeded short marketing layout from earlier phases;
+   * preserve any admin-customised `published` content. */
+
+  // Detect Phase-12 short marketing seeds (subheadline strings unique to the
+  // pre-Phase-13 entries) so we can confidently overwrite them on re-run.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const isAutoSeededMarketing = (doc: any): boolean => {
+    const layout = doc?.layout
+    if (!Array.isArray(layout) || layout.length === 0) return true
+    const serialized = JSON.stringify(layout)
+    return (
+      serialized.includes(
+        'We help you choose mutual fund schemes from leading AMCs',
+      ) ||
+      serialized.includes('Beyond bonds and mutual funds, we help with the rest') ||
+      serialized.includes('Curated FDs from leading banks and NBFCs')
+    )
+  }
+
+  for (const mp of MARKETING_PAGES) {
+    const existing = await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: mp.slug } },
+      limit: 1,
+      depth: 0,
+    })
+
+    if (existing.totalDocs > 0) {
+      const doc = existing.docs[0] as unknown as {
+        id: string | number
+        status?: string
+        layout?: unknown
+      }
+      const autoSeeded = isAutoSeededMarketing(doc)
+      if (doc.status === 'published' && !autoSeeded) {
+        logger.info(
+          { slug: mp.slug, id: doc.id },
+          'Marketing page already published with custom content; skipping.',
+        )
+        continue
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (payload as any).update({
+        collection: 'pages',
+        id: doc.id,
+        data: {
+          title: mp.title,
+          status: doc.status === 'published' ? 'published' : 'draft',
+          metaTitle: mp.metaTitle,
+          metaDescription: mp.metaDescription,
+          adminNote: mp.adminNote,
+          layout: mp.layout,
+        },
+      })
+      logger.info(
+        { slug: mp.slug, id: doc.id, wasAutoSeeded: autoSeeded },
+        autoSeeded
+          ? 'Legacy auto-seeded marketing content replaced with full Phase-13 layout.'
+          : 'Marketing draft refreshed with current seed content.',
+      )
+      continue
+    }
+
+    const created = await create({
+      collection: 'pages',
+      data: {
+        title: mp.title,
+        slug: mp.slug,
+        status: 'draft',
+        metaTitle: mp.metaTitle,
+        metaDescription: mp.metaDescription,
+        adminNote: mp.adminNote,
+        layout: mp.layout,
+      },
+    })
+    logger.info(
+      { slug: mp.slug, id: created.id, title: mp.title },
+      'Marketing page seeded as draft.',
+    )
+  }
+
+  /* ───────────── Deprecated /pre-ipo Page cleanup ─────────────
+   * Phase 13 folds Pre-IPO content into the Other Products page.
+   * Delete the standalone `pre-ipo` Pages record so the catch-all
+   * route does not resurrect it. Skip deletion if an admin has
+   * customised it (status === 'published' AND layout was edited),
+   * to avoid trampling content they may have wanted to preserve. */
+  try {
+    const found = await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: 'pre-ipo' } },
+      limit: 1,
+      depth: 0,
+    })
+    if (found.totalDocs > 0) {
+      const doc = found.docs[0] as unknown as {
+        id: string | number
+        status?: string
+        layout?: unknown
+      }
+      const serialized = JSON.stringify(doc.layout ?? [])
+      const isOldSeed =
+        serialized.includes('Late-stage private equity access') ||
+        serialized.includes('What pre-IPO investing means')
+      if (doc.status === 'published' && !isOldSeed) {
+        logger.info(
+          { id: doc.id },
+          'Pre-IPO page has custom published content; leaving in place. /pre-ipo route still redirects to /products.',
+        )
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (payload as any).delete({ collection: 'pages', id: doc.id })
+        logger.info(
+          { id: doc.id },
+          'Deprecated /pre-ipo Page deleted; content now lives within /products.',
+        )
+      }
+    }
+  } catch (err) {
+    logger.warn({ err }, '/pre-ipo cleanup skipped.')
+  }
+
+  /* ───────────── Legacy legal-slug Page cleanup ─────────────
+   * Earlier seed iterations created Pages at legacy short slugs (privacy,
+   * cookies, grievance) that the Footer global pointed to. The canonical
+   * slugs are privacy-policy, cookie-policy, grievance-redressal.
+   *
+   * Delete the legacy duplicates ONLY when they still hold the original
+   * placeholder content. If an admin has intentionally created a page at
+   * one of those short slugs with real content, leave it alone — they
+   * may have a non-legal use for it. */
+  const LEGACY_SLUGS = ['privacy', 'cookies', 'grievance']
+  for (const legacySlug of LEGACY_SLUGS) {
+    try {
+      const found = await payload.find({
+        collection: 'pages',
+        where: { slug: { equals: legacySlug } },
+        limit: 1,
+        depth: 0,
+      })
+      if (found.totalDocs === 0) continue
+      const doc = found.docs[0] as unknown as { id: string | number; layout?: unknown }
+      if (!isLegacyPlaceholder(doc)) {
+        logger.info(
+          { slug: legacySlug, id: doc.id },
+          'Legacy-slug page exists with non-placeholder content; leaving intact.',
+        )
+        continue
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (payload as any).delete({
+        collection: 'pages',
+        id: doc.id,
+      })
+      logger.info(
+        { slug: legacySlug, id: doc.id },
+        'Legacy-slug placeholder page deleted.',
+      )
+    } catch (err) {
+      logger.warn(
+        { err, slug: legacySlug },
+        'Legacy-slug page cleanup skipped.',
+      )
+    }
+  }
+
+  /* ───────────── Footer legal-link URL migration ─────────────
+   * The Footer global shipped with legacy short URLs (/privacy, /cookies,
+   * /grievance). Canonical Page slugs are /privacy-policy, /cookie-policy,
+   * /grievance-redressal. Rewrite any legacy URLs in-place so the footer
+   * stops sending visitors to legacy duplicates. /terms and /disclaimers
+   * were already canonical. */
+  const LEGACY_URL_MAP: Record<string, string> = {
+    '/privacy': '/privacy-policy',
+    '/cookies': '/cookie-policy',
+    '/grievance': '/grievance-redressal',
+  }
+  try {
+    const footer = (await payload.findGlobal({ slug: 'footer' })) as {
+      legalLinks?: Array<{ id?: string | number; label?: string; url?: string }>
+    }
+    const links = Array.isArray(footer.legalLinks) ? footer.legalLinks : []
+    let migratedCount = 0
+    const next = links.map((l) => {
+      const newUrl = l.url ? LEGACY_URL_MAP[l.url] : undefined
+      if (newUrl) {
+        migratedCount++
+        return { ...l, url: newUrl }
+      }
+      return l
+    })
+    if (migratedCount > 0) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (payload as any).updateGlobal({
+        slug: 'footer',
+        data: { legalLinks: next },
+      })
+      logger.info(
+        { migrated: migratedCount, total: links.length },
+        'Footer legalLinks: legacy URLs migrated to canonical Page slugs.',
+      )
+    } else {
+      logger.info('Footer legalLinks already canonical; no migration needed.')
+    }
+  } catch (err) {
+    logger.warn({ err }, 'Footer legalLinks migration skipped (global not found or update failed).')
   }
 
   // Page templates — drafts admin can duplicate from /admin/collections/pages.

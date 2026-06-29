@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { readPublic, superAdminOnly } from './access'
 import { validateHexColor } from './_validators'
+import { globalRevalidateLayout } from '../lib/audit-hooks'
 
 const hex = (defaultValue: string, description?: string) =>
   ({
@@ -21,6 +22,9 @@ export const Theme: GlobalConfig = {
   admin: {
     description:
       'Visual tokens (colors, fonts, radii) consumed by the public site. Hex colors only.',
+  },
+  hooks: {
+    afterChange: [globalRevalidateLayout('theme')],
   },
   fields: [
     { name: 'primaryColor', ...hex('#1A2B6D') },

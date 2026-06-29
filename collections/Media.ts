@@ -11,7 +11,16 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('media', (doc) => (doc?.filename as string) || (doc?.alt as string))
+const audit = createAuditHooks(
+  'media',
+  (doc) => (doc?.filename as string) || (doc?.alt as string),
+  {
+    // Media is referenced from anywhere — hero backgrounds, cover images,
+    // logos, AMC/issuer logos. Broad invalidation.
+    afterChange: () => ({ layout: true as const }),
+    afterDelete: () => ({ layout: true as const }),
+  },
+)
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)

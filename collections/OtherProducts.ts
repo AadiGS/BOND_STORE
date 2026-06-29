@@ -15,7 +15,20 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('other-products', (doc) => (doc?.title as string) || (doc?.slug as string))
+const audit = createAuditHooks(
+  'other-products',
+  (doc) => (doc?.title as string) || (doc?.slug as string),
+  {
+    afterChange: (doc) => ({
+      paths: [
+        doc?.slug ? `/products/${doc.slug}` : null,
+        '/products',
+        '/',
+      ].filter((p): p is string => Boolean(p)),
+    }),
+    afterDelete: () => ({ paths: ['/products', '/'] }),
+  },
+)
 import { validateCtaLabel, validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'

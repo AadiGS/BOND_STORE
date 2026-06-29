@@ -4,6 +4,7 @@ import type {
 } from 'payload'
 
 import { superAdminOnly } from '../access'
+import { globalRevalidateLayout } from '../lib/audit-hooks'
 import { EMAIL_PRESETS } from '../lib/email-presets'
 import { validateRequiredEmail } from './_validators'
 
@@ -57,6 +58,9 @@ export const EmailSettings: GlobalConfig = {
   },
   hooks: {
     beforeChange: [applyProviderPreset],
+    // EmailSettings doesn't directly affect rendered HTML, but consistency
+    // with other globals (and audit trail) is worth the cheap revalidation.
+    afterChange: [globalRevalidateLayout('email-settings')],
   },
   fields: [
     {

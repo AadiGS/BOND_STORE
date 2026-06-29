@@ -146,7 +146,7 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
       ) : (
         <p className="mt-2 text-sm text-muted">
           Estimate the yield to maturity for a bond given its current price,
-          coupon, and remaining tenure. Output is indicative.
+          coupon, and remaining tenure.
         </p>
       )}
 
@@ -231,7 +231,7 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
                 size="xl"
                 value={formatPct(result.ytm, 2)}
                 suffix="%"
-                label="Indicative YTM (annualised)"
+                label="YTM (annualised)"
                 tooltipText={DEFAULT_TOOLTIP}
               />
               <IndicativeValue
@@ -262,9 +262,9 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
         </div>
       ) : (
         <p className="mt-6 text-xs text-muted">
-          Indicative only. Real-world YTM depends on the precise cashflow
-          schedule and prevailing market price; please consult your relationship
-          manager before any transaction.
+          Real-world YTM depends on the precise cashflow schedule and
+          prevailing market price; please consult your relationship manager
+          before any transaction.
         </p>
       )}
     </div>

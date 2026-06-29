@@ -13,7 +13,12 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('issuers')
+const audit = createAuditHooks('issuers', undefined, {
+  // Issuer name change cascades to every bond's cached issuer name on the
+  // listing + detail pages. Broad invalidation of /bonds + '/'.
+  afterChange: () => ({ paths: ['/bonds', '/'] }),
+  afterDelete: () => ({ paths: ['/bonds', '/'] }),
+})
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'

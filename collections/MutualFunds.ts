@@ -15,7 +15,20 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('mutual-funds', (doc) => (doc?.schemeName as string) || (doc?.schemeCode as string))
+const audit = createAuditHooks(
+  'mutual-funds',
+  (doc) => (doc?.schemeName as string) || (doc?.schemeCode as string),
+  {
+    afterChange: (doc) => ({
+      paths: [
+        doc?.slug ? `/mutual-funds/${doc.slug}` : null,
+        '/mutual-funds',
+        '/',
+      ].filter((p): p is string => Boolean(p)),
+    }),
+    afterDelete: () => ({ paths: ['/mutual-funds', '/'] }),
+  },
+)
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'

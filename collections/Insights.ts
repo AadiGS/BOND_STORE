@@ -14,7 +14,20 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('insights', (doc) => (doc?.title as string) || (doc?.slug as string))
+const audit = createAuditHooks(
+  'insights',
+  (doc) => (doc?.title as string) || (doc?.slug as string),
+  {
+    afterChange: (doc) => ({
+      paths: [
+        doc?.slug ? `/insights/${doc.slug}` : null,
+        '/insights',
+        '/',
+      ].filter((p): p is string => Boolean(p)),
+    }),
+    afterDelete: () => ({ paths: ['/insights', '/'] }),
+  },
+)
 import { allBlocks } from '../blocks'
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'

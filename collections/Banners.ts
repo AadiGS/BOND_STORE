@@ -12,7 +12,12 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('banners')
+const audit = createAuditHooks('banners', undefined, {
+  // Banners render in the homepage and may render in layout-level slots.
+  // Layout revalidation is the safe broad invalidation.
+  afterChange: () => ({ layout: true as const }),
+  afterDelete: () => ({ layout: true as const }),
+})
 import { validateCtaLabel } from '../globals/_validators'
 import { slugify } from '../lib/slugify'
 

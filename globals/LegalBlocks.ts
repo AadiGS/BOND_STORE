@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { readPublic, superAdminOnly } from './access'
 import { lexicalParagraph } from './_lexical'
+import { globalRevalidateLayout } from '../lib/audit-hooks'
 
 const BOND_DISCLAIMER =
   'All prices, YTM and yields shown are indicative only, sourced as of the previous trading day and subject to change without notice. YTM is computed at the indicative buy price assuming all coupons are reinvested at the same rate and the bond is held to maturity. Actual transaction price may differ. Accrued interest is estimated and will vary on the date of settlement. This card does not constitute an offer, solicitation or investment advice. Investments in debt securities are subject to risks including delay and/or default in payment. Please read the information memorandum and all offer-related documents carefully. Transactions are executed offline through the principal broker.'
@@ -19,6 +20,9 @@ export const LegalBlocks: GlobalConfig = {
   admin: {
     description:
       'Reusable legal text snippets. Bond cards, MF cards, forms, and the footer pull from these — change once here to update everywhere.',
+  },
+  hooks: {
+    afterChange: [globalRevalidateLayout('legal-blocks')],
   },
   fields: [
     {

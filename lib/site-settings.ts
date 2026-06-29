@@ -6,6 +6,7 @@ export type SiteSettings = {
   mutualFundsListingEnabled: boolean
   otherProductsListingEnabled: boolean
   preIPOPageEnabled: boolean
+  insightsEnabled: boolean
   featuredBlocksRenderMF: boolean
   featuredBlocksRenderOtherProducts: boolean
   showMutualFundsInNav: boolean
@@ -17,11 +18,12 @@ export type SiteSettings = {
 const DEFAULTS: SiteSettings = {
   mutualFundsListingEnabled: false,
   otherProductsListingEnabled: false,
-  preIPOPageEnabled: true,
+  preIPOPageEnabled: false, // deprecated Phase 13: /pre-ipo redirects to /products
+  insightsEnabled: true,
   featuredBlocksRenderMF: false,
   featuredBlocksRenderOtherProducts: false,
   showMutualFundsInNav: true,
-  showPreIPOInNav: true,
+  showPreIPOInNav: false, // deprecated Phase 13
   showMoreProductsInNav: true,
   moreProductsNavLabel: 'Other Products',
 }

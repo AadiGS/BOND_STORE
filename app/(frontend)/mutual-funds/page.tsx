@@ -1,12 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { MutualFundsPage } from '@/components/marketing/MutualFundsPage'
 import { MFCard } from '@/components/product/MFCard'
 import { MFsFilterSidebar } from '@/components/product/MFsFilterSidebar'
 import { MFsToolbar } from '@/components/product/MFsToolbar'
-import { BlockRenderer } from '@/components/shared/BlockRenderer'
 import { Container } from '@/components/shared/Container'
-import { MarketingFallback } from '@/components/shared/MarketingFallback'
 import { Section } from '@/components/shared/Section'
 import { getCompliance } from '@/lib/bonds-query'
 import {
@@ -14,7 +13,6 @@ import {
   queryMFs,
   type MFsQuery,
 } from '@/lib/mfs-query'
-import { getPageBySlug } from '@/lib/pages'
 import { getSiteSettings } from '@/lib/site-settings'
 
 // Always SSR — admin edits to the `mutual-funds` Page show up without a redeploy.
@@ -23,7 +21,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Mutual Funds | Satyakii Finadvisors',
   description:
-    'Browse curated mutual fund schemes. NAV, returns and AUM shown are indicative and historical — past performance is not indicative of future returns.',
+    'Browse curated mutual fund schemes. NAV, returns and AUM shown are historical — past performance is not a predictor of future returns.',
 }
 
 const parseCsv = (v: string | undefined): string[] =>
@@ -61,27 +59,12 @@ export default async function MutualFundsListingPage({ searchParams }: Props) {
   const sp = await searchParams
   const settings = await getSiteSettings()
 
-  // Catalog disabled → marketing page OR static fallback
+  // Catalog disabled → render the bespoke marketing page (Phase 15).
+  // We DO NOT pull from the Pages collection here. Saaransh cannot edit
+  // this page from admin — to change copy, the developer edits
+  // components/marketing/MutualFundsPage.tsx. See docs/admin-guide.md.
   if (!settings.mutualFundsListingEnabled) {
-    const marketingPage = await getPageBySlug('mutual-funds')
-    if (marketingPage?.layout && marketingPage.layout.length > 0) {
-      return <BlockRenderer layout={marketingPage.layout} />
-    }
-    return (
-      <MarketingFallback
-        eyebrow="Mutual Funds"
-        headline="Mutual Funds with Satyakii"
-        subheadline="We help you choose mutual fund schemes from leading AMCs for SIP and lumpsum investing. Personalised guidance for first-time investors and seasoned portfolios."
-        bullets={[
-          'Direct plans wherever available — lower expense ratios.',
-          'Schemes from 25+ AMCs covering equity, hybrid, and debt.',
-          'Goal-aligned advice, not commission-driven recommendations.',
-          'Offline transaction support through our partner platform.',
-        ]}
-        enquireType="mf"
-        footnote="Returns shown elsewhere on the site, when present, are indicative and historical. Mutual fund investments are subject to market risks."
-      />
-    )
+    return <MutualFundsPage />
   }
 
   // Catalog enabled → listing
@@ -109,8 +92,8 @@ export default async function MutualFundsListingPage({ searchParams }: Props) {
           </nav>
           <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Mutual Funds</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            NAV, returns, AUM and expense ratios shown are indicative and
-            historical. Past performance is not indicative of future returns.
+            NAV, returns, AUM and expense ratios shown are historical.
+            Past performance is not a predictor of future returns.
           </p>
         </Container>
       </Section>

@@ -149,11 +149,11 @@ const MiniStat = ({
     <div className="text-[0.65rem] uppercase tracking-wider text-muted">
       {label}
     </div>
-    <div className="mt-0.5 truncate text-sm font-semibold tabular-nums text-foreground">
+    <div className="mt-0.5 text-sm font-semibold leading-tight tabular-nums text-foreground">
       {value}
     </div>
     {subtitle ? (
-      <div className="truncate text-[0.65rem] text-muted">{subtitle}</div>
+      <div className="mt-0.5 text-[0.65rem] leading-tight text-muted">{subtitle}</div>
     ) : null}
   </div>
 )
@@ -244,8 +244,10 @@ export function BondCard({
         <p className="mt-3 line-clamp-2 text-sm text-muted">{bond.shortPitch}</p>
       ) : null}
 
-      {/* Mini-stat strip — 3-col on narrow, 5-col on wide */}
-      <div className="mt-4 grid grid-cols-3 gap-2 rounded-[var(--radius)] border border-border bg-foreground/[0.02] p-3 md:grid-cols-5">
+      {/* Mini-stat strip — 2 cols on narrow phones, 3 cols from sm up.
+          Avoids cramming 5 cells into the narrow card widths the listing
+          page uses, which previously caused truncation on Maturity / Payout. */}
+      <div className="mt-4 grid grid-cols-2 gap-2 rounded-[var(--radius)] border border-border bg-foreground/[0.02] p-3 sm:grid-cols-3">
         <MiniStat
           label="Coupon"
           value={
@@ -274,11 +276,12 @@ export function BondCard({
         />
       </div>
 
-      {/* Indicative price + YTM */}
+      {/* Price + YTM — each routes through IndicativeValue so a tiny
+          marker still appears next to the number per HR3. */}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="rounded-[var(--radius)] border border-border p-3">
           <div className="text-[0.6rem] uppercase tracking-wider text-muted">
-            Indicative Price
+            Price
           </div>
           <div className="mt-1">
             <IndicativeValue
@@ -303,8 +306,7 @@ export function BondCard({
           </div>
           {bond.currentYieldComputed != null ? (
             <div className="mt-1.5 text-[0.65rem] text-muted">
-              CY {formatPct(bond.currentYieldComputed, 2)}%{' '}
-              <span className="opacity-70">(indicative)</span>
+              CY {formatPct(bond.currentYieldComputed, 2)}%
             </div>
           ) : null}
         </div>

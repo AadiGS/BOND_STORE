@@ -64,3 +64,51 @@ export const lexicalParagraphs = (texts: string[]): LexicalRoot => ({
     children: texts.map(makeParagraph),
   },
 })
+
+/**
+ * Lexical doc supporting mixed h2 / h3 / paragraph nodes. Use for legal
+ * pages and any other long-form content where the auto-extracted ToC
+ * needs to pick up section anchors.
+ *
+ * Heading nodes carry `tag: 'h2' | 'h3'` so the Phase 10 RichTextRenderer
+ * and `getHeadingsFromLexical()` extractor both recognise them.
+ */
+export type LegalNode =
+  | { type: 'h2'; text: string }
+  | { type: 'h3'; text: string }
+  | { type: 'p'; text: string }
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const makeHeading = (tag: 'h2' | 'h3', text: string): any => ({
+  type: 'heading',
+  tag,
+  format: '',
+  indent: 0,
+  version: 1,
+  direction: 'ltr',
+  children: [
+    {
+      type: 'text',
+      text,
+      format: 0,
+      style: '',
+      mode: 'normal',
+      detail: 0,
+      version: 1,
+    },
+  ],
+})
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const lexicalDoc = (nodes: LegalNode[]): any => ({
+  root: {
+    type: 'root',
+    format: '',
+    indent: 0,
+    version: 1,
+    direction: 'ltr',
+    children: nodes.map((n) =>
+      n.type === 'p' ? makeParagraph(n.text) : makeHeading(n.type, n.text),
+    ),
+  },
+})

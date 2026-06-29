@@ -14,7 +14,22 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('bonds', (doc) => (doc?.displayName as string) || (doc?.isin as string))
+const audit = createAuditHooks(
+  'bonds',
+  (doc) => (doc?.displayName as string) || (doc?.isin as string),
+  {
+    // Slug page + listing + homepage (featured row). '/' is always safe to
+    // include; revalidating it is cheap and covers homepage featured cards.
+    afterChange: (doc) => ({
+      paths: [
+        doc?.slug ? `/bonds/${doc.slug}` : null,
+        '/bonds',
+        '/',
+      ].filter((p): p is string => Boolean(p)),
+    }),
+    afterDelete: () => ({ paths: ['/bonds', '/'] }),
+  },
+)
 import { validateMaxLen } from '../globals/_validators'
 import {
   calculateAccruedInterest,

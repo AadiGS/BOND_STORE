@@ -420,3 +420,110 @@ export function daysToNextCoupon(params: {
  */
 export const settlementFromToday = (offsetDays = 2): Date =>
   addDays(new Date(), offsetDays)
+
+/**
+ * One-shot snapshot of every time-sensitive bond metric, computed as of the
+ * given settlement date. Use for daily-fresh public rendering — call with
+ * today's T+2 to get values that reflect the time decay since the last DB
+ * save without writing to the DB.
+ *
+ * Returns null fields where the inputs are insufficient (e.g. missing
+ * firstCouponDate on a coupon-bearing bond).
+ *
+ * @example
+ *   bondSnapshotAt({
+ *     faceValue: 1000, pricePerBond: 1021,
+ *     couponRate: 9.25, couponFrequency: 'annual',
+ *     maturityDate: new Date('2032-10-15'),
+ *     firstCouponDate: new Date('2025-10-15'),
+ *   }, settlementFromToday())
+ */
+export function bondSnapshotAt(
+  params: {
+    faceValue: number
+    pricePerBond: number
+    couponRate: number
+    couponFrequency: CouponFrequency
+    maturityDate: Date
+    firstCouponDate?: Date
+  },
+  settlementDate: Date,
+): {
+  ytm: number | null
+  currentYield: number | null
+  accruedInterest: number | null
+  daysToMaturity: number
+} {
+  const {
+    faceValue,
+    pricePerBond,
+    couponRate,
+    couponFrequency,
+    maturityDate,
+    firstCouponDate,
+  } = params
+
+  const daysToMaturity = Math.max(0, dayDiff(settlementDate, maturityDate))
+
+  let ytm: number | null = null
+  try {
+    if (
+      faceValue > 0 &&
+      pricePerBond > 0 &&
+      maturityDate &&
+      stripTime(maturityDate).getTime() > stripTime(settlementDate).getTime()
+    ) {
+      ytm = calculateYTM({
+        faceValue,
+        pricePerBond,
+        couponRate,
+        couponFrequency,
+        settlementDate,
+        maturityDate,
+        firstCouponDate,
+      })
+    }
+  } catch {
+    ytm = null
+  }
+
+  let currentYield: number | null = null
+  try {
+    currentYield = calculateCurrentYield({
+      couponRate,
+      faceValue,
+      pricePerBond,
+    })
+  } catch {
+    currentYield = null
+  }
+
+  let accruedInterest: number | null = null
+  try {
+    if (couponRate > 0 && firstCouponDate) {
+      const schedule = generateCouponSchedule(
+        firstCouponDate,
+        maturityDate,
+        couponFrequency,
+      )
+      const prev = previousCouponDate(schedule, settlementDate)
+      // If settlement is before the first coupon, accrual is measured from
+      // one period before firstCoupon (synthetic prior coupon).
+      const lastCoupon = prev ?? addMonths(
+        firstCouponDate,
+        -FREQUENCY_MONTHS[couponFrequency],
+      )
+      accruedInterest = calculateAccruedInterest({
+        faceValue,
+        couponRate,
+        couponFrequency,
+        lastCouponDate: lastCoupon,
+        settlementDate,
+      })
+    }
+  } catch {
+    accruedInterest = null
+  }
+
+  return { ytm, currentYield, accruedInterest, daysToMaturity }
+}

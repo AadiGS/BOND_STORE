@@ -4,6 +4,7 @@ import { Section } from '@/components/shared/Section'
 import { BlockRenderer } from '@/components/shared/BlockRenderer'
 import { getPayloadClient } from '@/lib/payload'
 import { getPageBySlug } from '@/lib/pages'
+import { substituteInLayout } from '@/lib/template-tokens'
 
 type Props = {
   slug: string
@@ -29,10 +30,24 @@ export async function LegalPage({ slug, title, fallbackBody }: Props) {
     getCompliance(),
   ])
 
+  // Resolve {{compliance.*}} and {{lastUpdated}} tokens against the live
+  // Compliance global so admin edits flow to the public page without
+  // re-running the seed. Unresolved tokens stay literal — that's the
+  // signal for editors to fill missing Compliance fields.
+  const pageUpdatedAt =
+    (page as { updatedAt?: string | Date } | null)?.updatedAt
+  const resolvedLayout =
+    page?.layout && page.layout.length > 0
+      ? substituteInLayout(page.layout, {
+          compliance,
+          lastUpdated: pageUpdatedAt ? new Date(pageUpdatedAt) : null,
+        })
+      : null
+
   return (
     <>
-      {page?.layout && page.layout.length > 0 ? (
-        <BlockRenderer layout={page.layout} />
+      {resolvedLayout ? (
+        <BlockRenderer layout={resolvedLayout} />
       ) : (
         <Section>
           <Container size="medium">

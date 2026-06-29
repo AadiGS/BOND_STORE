@@ -51,9 +51,8 @@ export default async function EnquirePage({ searchParams }: Props) {
         <Container size="medium">
           <h1 className="text-3xl font-semibold sm:text-4xl">Enquire</h1>
           <p className="mt-2 text-muted">
-            Share a few details and we&apos;ll get back to you. All yields and
-            prices are indicative; we&apos;ll walk you through what fits your
-            situation.
+            Share a few details and we&apos;ll get back to you. We&apos;ll
+            walk you through what fits your situation.
           </p>
           {product.displayName ? (
             <p className="mt-3 text-sm">
@@ -86,7 +85,7 @@ export default async function EnquirePage({ searchParams }: Props) {
             <li className="flex items-start gap-3 rounded-[var(--radius)] border border-border bg-background p-4 text-sm">
               <ShieldCheck className="mt-0.5 h-5 w-5 text-primary" />
               <span>
-                No spam, no aggressive selling — just clear, indicative
+                No spam, no aggressive selling — just clear, useful
                 information.
               </span>
             </li>

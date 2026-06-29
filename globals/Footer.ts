@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { readPublic, superAdminOnly } from './access'
+import { globalRevalidateLayout } from '../lib/audit-hooks'
 
 export const Footer: GlobalConfig = {
   slug: 'footer',
@@ -11,6 +12,9 @@ export const Footer: GlobalConfig = {
   },
   admin: {
     description: 'Footer columns, legal links, and bottom-bar copyright text.',
+  },
+  hooks: {
+    afterChange: [globalRevalidateLayout('footer')],
   },
   fields: [
     {
@@ -52,11 +56,11 @@ export const Footer: GlobalConfig = {
               maxRows: 8,
               labels: { singular: 'Legal link', plural: 'Legal links' },
               defaultValue: [
-                { label: 'Privacy Policy', url: '/privacy' },
+                { label: 'Privacy Policy', url: '/privacy-policy' },
                 { label: 'Terms of Use', url: '/terms' },
                 { label: 'Disclaimers', url: '/disclaimers' },
-                { label: 'Cookie Policy', url: '/cookies' },
-                { label: 'Grievance Redressal', url: '/grievance' },
+                { label: 'Cookie Policy', url: '/cookie-policy' },
+                { label: 'Grievance Redressal', url: '/grievance-redressal' },
               ],
               fields: [
                 { name: 'label', type: 'text', required: true },

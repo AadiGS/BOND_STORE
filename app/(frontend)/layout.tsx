@@ -88,16 +88,30 @@ async function getLegalLabels() {
   }
 }
 
+type MediaLike = { url?: string | null; alt?: string | null } | string | null | undefined
+
+const mediaUrl = (m: MediaLike): string | undefined => {
+  if (!m || typeof m === 'string' || typeof m === 'number') return undefined
+  return m.url ?? undefined
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const payload = await getPayloadClient()
-    const seo = (await payload.findGlobal({
-      slug: 'seo-defaults',
-    })) as {
-      defaultTitle?: string
-      titleTemplate?: string
-      defaultDescription?: string
-    }
+    const [seo, brand] = await Promise.all([
+      payload.findGlobal({ slug: 'seo-defaults' }) as Promise<{
+        defaultTitle?: string
+        titleTemplate?: string
+        defaultDescription?: string
+      }>,
+      payload.findGlobal({ slug: 'brand' }) as Promise<{
+        favicon?: MediaLike
+        logoLight?: MediaLike
+      }>,
+    ])
+    // Prefer the dedicated favicon upload; fall back to the light logo if the
+    // editor only uploaded that.
+    const iconUrl = mediaUrl(brand.favicon) ?? mediaUrl(brand.logoLight)
     return {
       title: {
         default:
@@ -107,6 +121,13 @@ export async function generateMetadata(): Promise<Metadata> {
       description:
         seo.defaultDescription ??
         'Information site for Satyakii Finadvisors LLP. Bonds, mutual funds, and other financial products.',
+      icons: iconUrl
+        ? {
+            icon: iconUrl,
+            shortcut: iconUrl,
+            apple: iconUrl,
+          }
+        : undefined,
     }
   } catch {
     return {

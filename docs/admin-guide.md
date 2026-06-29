@@ -104,6 +104,19 @@ Payload admin at `/admin`. Each section maps to a sidebar item.
 - Removing the slug accidentally — page disappears from public site.
 - Using slugs that collide with reserved routes (`bonds`, `mutual-funds`, `insights`, etc.) — those will 404; the catch-all filters them out.
 
+### Pages you CANNOT edit from admin
+
+Two marketing routes are hand-coded by the developer and do not read from the Pages collection:
+
+| URL | Source file (developer edits this) |
+|---|---|
+| `/mutual-funds` (when listing flag is OFF) | `components/marketing/MutualFundsPage.tsx` |
+| `/products` (when listing flag is OFF) | `components/marketing/OtherProductsPage.tsx` |
+
+The Pages records `mutual-funds` and `more-products` still exist in your admin (and carry an `adminNote` flagging this), but editing them changes nothing on the public site. To request copy changes on either page, contact the developer (Aadi — somaiya.aadi@gmail.com).
+
+This is a deliberate trade-off: those two pages are the highest-design-touch routes on the site (custom illustrations, tables, accordions, alternating layouts). Maintaining the same visual quality through the page-builder would require many one-off block types. When the listing flags `mutualFundsListingEnabled` / `otherProductsListingEnabled` are flipped ON in `Site Settings`, those routes switch to the catalog listing UI and the marketing pages become unreachable until the flags are flipped off again.
+
 ---
 
 ## 5. Managing insights / blog

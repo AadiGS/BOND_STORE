@@ -287,8 +287,8 @@ export default async function BondDetailPage({ params }: Params) {
         <p>
           Investments in debt securities are subject to risks including credit
           risk (delay or default in payment) and market risk. Past performance
-          and indicative yields are not guarantees of future returns. Please
-          read all offer-related documents carefully.
+          and quoted yields are not guarantees of future returns. Please read
+          all offer-related documents carefully.
         </p>
       </div>
       {Array.isArray(bond.risks) && bond.risks.length > 0 ? (
@@ -411,8 +411,10 @@ export default async function BondDetailPage({ params }: Params) {
               <RichTextRenderer content={disclaimer} />
             ) : (
               <p>
-                All prices, YTM and yields shown are indicative only, sourced
-                as of the previous trading day and subject to change.
+                Prices, YTM, and yields are sourced as of the previous
+                trading day and subject to change. Each value carries a
+                small &ldquo;· indicative&rdquo; marker next to it on every
+                card.
               </p>
             )}
           </div>

@@ -14,7 +14,27 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('pages', (doc) => (doc?.title as string) || (doc?.slug as string))
+const audit = createAuditHooks(
+  'pages',
+  (doc) => (doc?.title as string) || (doc?.slug as string),
+  {
+    // `home` slug maps to '/' route; everything else maps to '/<slug>'.
+    // Always revalidate '/' too so the header / footer / homepage hero
+    // pick up changes to any Page when those reference its content.
+    afterChange: (doc) => {
+      const slug = doc?.slug as string | undefined
+      if (!slug) return { paths: ['/'] }
+      if (slug === 'home') return { paths: ['/'] }
+      return { paths: [`/${slug}`, '/'] }
+    },
+    afterDelete: (doc) => {
+      const slug = doc?.slug as string | undefined
+      if (!slug) return { paths: ['/'] }
+      if (slug === 'home') return { paths: ['/'] }
+      return { paths: [`/${slug}`, '/'] }
+    },
+  },
+)
 import { allBlocks } from '../blocks'
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
@@ -164,6 +184,14 @@ export const Pages: CollectionConfig = {
         components: {
           Field: '/components/admin/PageOutline#PageOutline',
         },
+      },
+    },
+    {
+      name: 'adminNote',
+      type: 'textarea',
+      admin: {
+        description:
+          'Admin-only internal note. NOT rendered on the public site. Use for legal-review reminders, content provenance, or editor handoff context.',
       },
     },
     {

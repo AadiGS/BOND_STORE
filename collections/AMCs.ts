@@ -13,7 +13,11 @@ import {
 } from '../access'
 import { createAuditHooks } from '../lib/audit-hooks'
 
-const audit = createAuditHooks('amcs')
+const audit = createAuditHooks('amcs', undefined, {
+  // AMC name change cascades to MF schemes. Broad invalidation.
+  afterChange: () => ({ paths: ['/mutual-funds', '/'] }),
+  afterDelete: () => ({ paths: ['/mutual-funds', '/'] }),
+})
 import { validateMaxLen } from '../globals/_validators'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'

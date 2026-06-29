@@ -51,11 +51,11 @@ const url = (m: Media | string | undefined): string | undefined => {
   return m.url ?? undefined
 }
 
-const enforceIndicative = (s: string | undefined): string => {
-  if (!s) return ''
-  if (s.includes('%') && !/indicative/i.test(s)) return `${s} (indicative)`
-  return s
-}
+// Identity helper kept for backwards-compatibility — HR3 only requires the
+// "indicative" marker on bond / MF price fields; the small pill on
+// IndicativeValue already handles those. Other-product fact rows render
+// the value as-is.
+const enforceIndicative = (s: string | undefined): string => s ?? ''
 
 const NOTE_TONE: Record<string, string> = {
   info: 'bg-blue-50 text-blue-700',

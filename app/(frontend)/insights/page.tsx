@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 
 import { InsightCard } from '@/components/insights/InsightCard'
 import { Container } from '@/components/shared/Container'
@@ -11,6 +12,7 @@ import {
   queryInsights,
   type InsightRecord,
 } from '@/lib/insights-query'
+import { getSiteSettings } from '@/lib/site-settings'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,6 +63,9 @@ async function getInsightTags(): Promise<TagRecord[]> {
 const PER_PAGE = 12
 
 export default async function InsightsListingPage({ searchParams }: Props) {
+  const settings = await getSiteSettings()
+  if (!settings.insightsEnabled) notFound()
+
   const sp = (await searchParams) ?? {}
   const category = single(sp.category)
   const tagIds = multi(sp.tag)

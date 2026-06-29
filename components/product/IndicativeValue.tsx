@@ -60,18 +60,19 @@ export function IndicativeValue({
           </abbr>
         ) : marker === 'inline' ? (
           <span
-            className="text-[0.6rem] uppercase tracking-wider text-muted"
+            className="text-[0.55rem] italic text-muted/70"
             title={tooltipText}
           >
-            indicative
+            ind.
           </span>
         ) : null}
       </span>
       {marker === 'pill' ? (
         <span
-          className="mt-0.5 inline-flex w-fit max-w-full rounded-full bg-foreground/[0.06] px-1.5 py-0.5 text-[0.55rem] font-medium uppercase tracking-wider text-muted"
+          className="mt-0.5 inline-flex w-fit max-w-full items-center gap-0.5 text-[0.55rem] italic leading-none text-muted/70"
           title={tooltipText}
         >
+          <span className="inline-block h-1 w-1 rounded-full bg-muted/40" />
           indicative
         </span>
       ) : null}

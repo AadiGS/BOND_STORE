@@ -260,13 +260,12 @@ export function MFCard({ mf, compliance, variant = 'listing', className }: Props
           Expense Ratio{' '}
           <span className="font-semibold text-foreground">
             {formatPct(mf.expenseRatio, 2)}%
-          </span>{' '}
-          <span className="opacity-70">(indicative)</span>
+          </span>
         </div>
       ) : null}
 
       <p className="mt-3 text-[0.65rem] leading-snug text-muted">
-        Historical figures shown are not indicative of future returns. Read all
+        Past performance is not a predictor of future returns. Read all
         scheme-related documents carefully.
       </p>
 

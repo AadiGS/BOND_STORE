@@ -21,7 +21,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Compare Bonds | Satyakii Finadvisors',
-  description: 'Compare up to 3 listed bonds side by side. Yields and prices are indicative.',
+  description: 'Compare up to 3 listed bonds side by side.',
 }
 
 const MAX = 3
@@ -135,7 +135,7 @@ export default async function ComparePage({ searchParams }: Props) {
           </nav>
           <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Compare Bonds</h1>
           <p className="mt-1 text-sm text-muted">
-            Comparing {bonds.length} of {MAX} bond{bonds.length === 1 ? '' : 's'}. All yields and prices are indicative.
+            Comparing {bonds.length} of {MAX} bond{bonds.length === 1 ? '' : 's'}.
           </p>
         </Container>
       </Section>
@@ -187,7 +187,7 @@ export default async function ComparePage({ searchParams }: Props) {
                   values={bonds.map((b) => `${(b.ratingAgency ?? '').toUpperCase()} ${b.creditRating ?? '—'}`.trim())}
                 />
                 <Row
-                  label="YTM (indicative)"
+                  label="YTM"
                   width={width}
                   values={bonds.map((b) =>
                     b.ytmComputed != null ? (
@@ -204,7 +204,7 @@ export default async function ComparePage({ searchParams }: Props) {
                   )}
                 />
                 <Row
-                  label="Coupon (indicative)"
+                  label="Coupon"
                   width={width}
                   values={bonds.map((b) =>
                     b.couponRate != null ? `${formatPct(b.couponRate)}%` : '—',
@@ -250,7 +250,7 @@ export default async function ComparePage({ searchParams }: Props) {
                   ))}
                 />
                 <Row
-                  label="Indicative Price"
+                  label="Price"
                   width={width}
                   values={bonds.map((b) =>
                     b.pricePerBond != null ? (
@@ -308,10 +308,9 @@ export default async function ComparePage({ searchParams }: Props) {
           ) : null}
 
           <p className="mt-6 text-xs text-muted">
-            Use the indicators on this page only as a starting point. Yields,
-            prices and accrued interest are indicative, sourced as of the
-            previous trading day, and subject to change. Actual transaction
-            prices may differ.
+            Use this comparison as a starting point. Yields, prices, and
+            accrued interest are sourced as of the previous trading day and
+            subject to change. Actual transaction prices may differ.
           </p>
         </Container>
       </Section>

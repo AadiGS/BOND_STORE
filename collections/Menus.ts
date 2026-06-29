@@ -9,7 +9,10 @@ import {
 import { createAuditHooks } from '../lib/audit-hooks'
 import { slugify } from '../lib/slugify'
 
-const audit = createAuditHooks('menus')
+const audit = createAuditHooks('menus', undefined, {
+  afterChange: () => ({ layout: true as const }),
+  afterDelete: () => ({ layout: true as const }),
+})
 
 const slugifyFromName: FieldHook = ({ value, siblingData }) => {
   if (typeof value === 'string' && value.length > 0) return slugify(value)
