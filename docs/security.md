@@ -26,7 +26,7 @@ Implemented by [`lib/rate-limit.ts`](../lib/rate-limit.ts) — in-memory per-pro
 
 | Endpoint | Limit | Bucket key |
 |---|---|---|
-| `POST /api/leads` | 3 / 10 min / IP | `leads:<ip>` |
+| `POST /api/lead-submit` | 3 / 10 min / IP | `leads:<ip>` |
 | `GET /api/unsubscribe` | 5 / hour / IP | `unsubscribe:<ip>` |
 | Payload admin login | 5 failed attempts → 15 min lockout per user | Built-in via `Users.auth.maxLoginAttempts` + `lockTime` |
 
@@ -61,7 +61,7 @@ The last super_admin cannot be demoted or deleted (guard hooks in `Users.ts`).
 Two layers:
 
 1. **Cloudflare Turnstile** — invisible captcha, verified server-side in
-   `app/(frontend)/api/leads/route.ts`. Skipped if `TURNSTILE_SECRET_KEY`
+   `app/(frontend)/api/lead-submit/route.ts`. Skipped if `TURNSTILE_SECRET_KEY`
    env var is missing (dev mode).
 2. **Honeypot** — visually-hidden `websiteUrl` input in
    `components/lead/EnquiryForm.tsx`. Bots fill it; humans never see it.
@@ -99,7 +99,7 @@ in production when `x-forwarded-proto: http` AND the host matches
 |---|---|
 | Raw SQL outside Payload's ORM | grep clean — no `.query(`, `knex`, `raw(` calls in `lib/` or `app/` |
 | `dangerouslySetInnerHTML` | grep clean — `RichTextRenderer` walks Lexical JSON node-by-node and emits React elements; no string concat into HTML |
-| User input validation | All public POST routes go through Zod schema parse before DB write (`/api/leads`); GET token routes verify HMAC signature (`/api/unsubscribe`) |
+| User input validation | All public POST routes go through Zod schema parse before DB write (`/api/lead-submit`); GET token routes verify HMAC signature (`/api/unsubscribe`) |
 
 ## 8. Dependency audit (snapshot at Phase 11 close)
 

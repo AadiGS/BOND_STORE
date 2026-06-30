@@ -11,6 +11,8 @@ const RESERVED_SLUGS = new Set([
   'products',
   'pre-ipo',
   'why-bonds',
+  'contact',
+  'about',
   'insights',
   'enquire',
   'thank-you',

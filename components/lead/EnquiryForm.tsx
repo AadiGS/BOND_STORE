@@ -122,7 +122,7 @@ export function EnquiryForm({
     }
     setSubmitting(true)
     try {
-      const res = await fetch('/api/leads', {
+      const res = await fetch('/api/lead-submit', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({

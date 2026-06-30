@@ -9,6 +9,14 @@ import { MARKETING_PAGES } from './_marketing-pages'
 
 type Block = Record<string, unknown> & { blockType: string }
 
+/**
+ * Marker carried on the Pages record with slug 'about'. The public /about
+ * route is now rendered by components/marketing/AboutPage.tsx — the Page
+ * record is preserved only for admin reference.
+ */
+const ABOUT_ADMIN_NOTE =
+  'NOT RENDERED ON THE PUBLIC SITE. As of the Phase 25 build, /about is rendered by the custom-coded component components/marketing/AboutPage.tsx — this Page record is preserved for reference but no longer drives the route. To change copy, contact the developer (Aadi).'
+
 async function ensureTag(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   payload: any,
@@ -58,6 +66,7 @@ async function seedPages() {
   const pages: Array<{
     slug: string
     title: string
+    adminNote?: string
     layout: Block[]
   }> = [
     {
@@ -143,6 +152,10 @@ async function seedPages() {
     {
       slug: 'about',
       title: 'About',
+      // Carried in this seed so fresh installs pick up the marker.
+      // For existing 'about' records, the post-loop sync (see below) writes
+      // this same value on every seed run without touching layout/status.
+      adminNote: ABOUT_ADMIN_NOTE,
       layout: [
         {
           blockType: 'hero',
@@ -382,6 +395,7 @@ async function seedPages() {
         title: page.title,
         slug: page.slug,
         status: 'published',
+        adminNote: page.adminNote,
         layout: page.layout,
       },
     })
@@ -389,6 +403,38 @@ async function seedPages() {
       { slug: page.slug, id: created.id },
       'Page seeded.',
     )
+  }
+
+  /* ─────────────── Sync adminNote on /about ───────────────
+   * The /about route is rendered by a custom component. Whoever lands on the
+   * Pages record needs a clear warning that editing it has no effect on the
+   * public site. We re-sync this marker on every seed run because the main
+   * 'pages' loop above is skip-if-exists and won't touch a published record.
+   * Only the adminNote field is overwritten — layout / status / metaTitle are
+   * left alone in case anyone has edited them for archival purposes.
+   */
+  {
+    const existing = await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: 'about' } },
+      limit: 1,
+      depth: 0,
+    })
+    if (existing.totalDocs > 0) {
+      const doc = existing.docs[0] as { id: string | number; adminNote?: string }
+      if (doc.adminNote !== ABOUT_ADMIN_NOTE) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (payload as any).update({
+          collection: 'pages',
+          id: doc.id,
+          data: { adminNote: ABOUT_ADMIN_NOTE },
+        })
+        logger.info(
+          { id: doc.id },
+          'About page: adminNote synced (custom-coded route marker).',
+        )
+      }
+    }
   }
 
   /* ─────────────────────── Legal pages upsert ───────────────────────

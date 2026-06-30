@@ -695,7 +695,6 @@ export function MutualFundsPage() {
       {/* ─────────────── 8. Why work with us ─────────────── */}
       <MarketingSection id="our-approach" pad="xl" tone="tint">
         <div className="mx-auto max-w-[50rem] space-y-5 text-center">
-          <Eyebrow>Why us</Eyebrow>
           <SectionHeading
             align="center"
             className="relative inline-block pb-3 after:absolute after:bottom-0 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-full after:bg-primary"

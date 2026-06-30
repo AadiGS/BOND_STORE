@@ -65,6 +65,7 @@ export const AuditLogs: CollectionConfig = {
         { label: 'Delete', value: 'delete' },
         { label: 'Access denied', value: 'access_denied' },
         { label: 'Revalidate (on-demand)', value: 'revalidate' },
+        { label: 'Invoice generated', value: 'invoice_generated' },
       ],
       index: true,
     },

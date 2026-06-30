@@ -18,6 +18,7 @@ export type AuditEventType =
   | 'delete'
   | 'access_denied'
   | 'revalidate'
+  | 'invoice_generated'
 
 type UserLike = { id?: string | number; email?: string; role?: string } | null | undefined
 

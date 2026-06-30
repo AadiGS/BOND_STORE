@@ -517,6 +517,7 @@ export const Leads: CollectionConfig = {
                 { label: 'Qualified', value: 'qualified' },
                 { label: 'Won', value: 'won' },
                 { label: 'Lost', value: 'lost' },
+                { label: 'Converted (→ Customer)', value: 'converted' },
               ],
             },
             {
@@ -524,6 +525,15 @@ export const Leads: CollectionConfig = {
               type: 'relationship',
               relationTo: 'users',
               hasMany: false,
+            },
+            {
+              name: 'convertedToCustomer',
+              type: 'relationship',
+              relationTo: 'customers',
+              admin: {
+                description:
+                  'Set when this lead transacts and becomes a Customer.',
+              },
             },
             { name: 'nextFollowUpAt', type: 'date' },
             {

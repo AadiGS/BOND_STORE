@@ -390,17 +390,17 @@ export function WhyBondsPage() {
       </MarketingSection>
 
       {/* ─────────────── 3. What is a bond ─────────────── */}
-      <MarketingSection pad="lg">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[40%_60%] lg:gap-16">
+      <MarketingSection pad="md">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[40%_60%] lg:gap-12">
           <div>
             <SectionHeading>What is a bond, actually?</SectionHeading>
-            <ProseBody className="mt-6">
+            <ProseBody className="mt-4">
               A loan, in security form. You — the investor — lend a defined
-              sum to an issuer (a company, a PSU, the government). In
-              return, the issuer contracts to pay you periodic interest at a
-              fixed rate and to return the principal on a defined maturity
-              date. The contract is documented in an offer document and the
-              security trades on a regulated exchange.
+              sum to an issuer (company, PSU, or government). In return,
+              the issuer pays you periodic interest at a fixed rate and
+              returns the principal on a defined maturity date. The
+              contract is documented in an offer document and the security
+              trades on a regulated exchange.
             </ProseBody>
           </div>
           <div>
@@ -449,8 +449,8 @@ export function WhyBondsPage() {
       </MarketingSection>
 
       {/* ─────────────── 4. Why allocate ─────────────── */}
-      <MarketingSection pad="lg" tone="tint">
-        <div className="mx-auto max-w-[44rem] space-y-5 text-center">
+      <MarketingSection pad="md" tone="tint">
+        <div className="mx-auto max-w-[44rem] space-y-3 text-center">
           <SectionHeading align="center">
             Why a real portfolio has bonds in it
           </SectionHeading>
@@ -459,7 +459,7 @@ export function WhyBondsPage() {
             involve chasing yield.
           </ProseBody>
         </div>
-        <div className="mx-auto mt-12 grid max-w-[60rem] grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-[60rem] grid-cols-1 gap-4 sm:grid-cols-2">
           {REASONS.map((r) => (
             <FeatureCard key={r.title} icon={r.icon} title={r.title} body={r.body} />
           ))}
@@ -467,48 +467,49 @@ export function WhyBondsPage() {
       </MarketingSection>
 
       {/* ─────────────── 5. Types of bonds ─────────────── */}
-      <MarketingSection pad="lg">
-        <div className="mx-auto max-w-[50rem] space-y-5 text-center">
+      <MarketingSection pad="md">
+        <div className="mx-auto max-w-[50rem] space-y-3 text-center">
           <SectionHeading align="center">The bond universe</SectionHeading>
           <ProseBody align="center" className="mx-auto">
             Four broad categories you&rsquo;ll encounter on Indian
             exchanges. Each fits a different role in a portfolio.
           </ProseBody>
         </div>
-        <div className="mx-auto mt-12 grid max-w-[68rem] grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-[68rem] grid-cols-1 gap-4 sm:grid-cols-2">
           {BOND_TYPES.map((t) => {
             const Icon = t.icon
             return (
               <div
                 key={t.name}
-                className="rounded-2xl border border-border bg-background p-6 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+                className="rounded-xl border border-border bg-background p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md sm:p-5"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
-                  <Icon className="h-5 w-5" />
+                <div className="flex items-center gap-2">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {t.name}
+                  </h3>
                 </div>
-                <h3 className="mt-5 text-base font-semibold text-foreground">
-                  {t.name}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted">
+                <p className="mt-2 text-xs leading-snug text-muted">
                   {t.description}
                 </p>
-                <p className="mt-4 border-t border-border/60 pt-3 text-xs italic text-muted">
+                <p className="mt-2 border-t border-border/60 pt-2 text-[0.7rem] italic text-muted">
                   {t.risk}
                 </p>
               </div>
             )
           })}
         </div>
-        <p className="mx-auto mt-10 max-w-[60rem] text-center text-xs italic text-muted">
+        <p className="mx-auto mt-6 max-w-[60rem] text-center text-xs italic text-muted">
           We only feature bonds listed on NSE, BSE, or both. We do not
           surface unlisted private placements on this site.
         </p>
       </MarketingSection>
 
       {/* ─────────────── 6. Key concepts ─────────────── */}
-      <MarketingSection pad="lg" tone="tint">
-        <div className="mx-auto max-w-[50rem] space-y-5 text-center">
-          <Eyebrow>Concepts</Eyebrow>
+      <MarketingSection pad="md" tone="tint">
+        <div className="mx-auto max-w-[50rem] space-y-3 text-center">
           <SectionHeading align="center">
             Four numbers you need to know
           </SectionHeading>
@@ -517,12 +518,12 @@ export function WhyBondsPage() {
             with them and the rest is detail.
           </ProseBody>
         </div>
-        <div className="mx-auto mt-12 grid max-w-[60rem] grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-[60rem] grid-cols-1 gap-4 sm:grid-cols-2">
           {CONCEPTS.map((c) => (
             <FeatureCard key={c.title} icon={c.icon} title={c.title} body={c.body} />
           ))}
         </div>
-        <div className="mx-auto mt-12 max-w-[44rem]">
+        <div className="mx-auto mt-6 max-w-[44rem]">
           <Callout icon={Sparkles}>
             We surface YTM, current yield, coupon, tenure remaining, and
             credit rating on every bond card on this site. The YTM is
@@ -533,8 +534,8 @@ export function WhyBondsPage() {
       </MarketingSection>
 
       {/* ─────────────── 7. Risks ─────────────── */}
-      <MarketingSection pad="lg">
-        <div className="mx-auto max-w-[50rem] space-y-5 text-center">
+      <MarketingSection pad="md">
+        <div className="mx-auto max-w-[50rem] space-y-3 text-center">
           <SectionHeading align="center">
             Bonds are not without risk
           </SectionHeading>
@@ -543,12 +544,12 @@ export function WhyBondsPage() {
             far from risk-free. Here&rsquo;s the honest list.
           </ProseBody>
         </div>
-        <div className="mx-auto mt-12 grid max-w-[60rem] grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-[60rem] grid-cols-1 gap-4 sm:grid-cols-2">
           {RISKS.map((r) => (
             <FeatureCard key={r.title} icon={r.icon} title={r.title} body={r.body} />
           ))}
         </div>
-        <p className="mx-auto mt-10 max-w-[60rem] text-center text-sm italic text-muted">
+        <p className="mx-auto mt-6 max-w-[60rem] text-center text-xs italic text-muted">
           Investments in debt securities are subject to risks including delay
           and / or default in payment. Please read the information memorandum
           and all offer-related documents carefully before investing.
@@ -556,9 +557,8 @@ export function WhyBondsPage() {
       </MarketingSection>
 
       {/* ─────────────── 8. Why us ─────────────── */}
-      <MarketingSection pad="xl" tone="tint">
-        <div className="mx-auto max-w-[50rem] space-y-5 text-center">
-          <Eyebrow>Why us</Eyebrow>
+      <MarketingSection pad="lg" tone="tint">
+        <div className="mx-auto max-w-[50rem] space-y-3 text-center">
           <SectionHeading
             align="center"
             className="relative inline-block pb-3 after:absolute after:bottom-0 after:left-1/2 after:h-1 after:w-16 after:-translate-x-1/2 after:rounded-full after:bg-primary"
@@ -570,7 +570,7 @@ export function WhyBondsPage() {
             class on this site. Here&rsquo;s what we bring.
           </ProseBody>
         </div>
-        <div className="mx-auto mt-12 grid max-w-[60rem] grid-cols-1 gap-6 sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-[60rem] grid-cols-1 gap-4 sm:grid-cols-2">
           {DIFFERENTIATORS.map((d) => (
             <FeatureCard key={d.title} icon={d.icon} title={d.title} body={d.body} />
           ))}
@@ -578,17 +578,17 @@ export function WhyBondsPage() {
       </MarketingSection>
 
       {/* ─────────────── 9. FAQ ─────────────── */}
-      <MarketingSection pad="lg">
+      <MarketingSection pad="md">
         <div className="mx-auto max-w-[50rem]">
           <SectionHeading align="center">Common questions</SectionHeading>
-          <div className="mt-10">
+          <div className="mt-6">
             <FaqAccordion items={FAQS} />
           </div>
         </div>
       </MarketingSection>
 
       {/* ─────────────── 10. Closing CTA ─────────────── */}
-      <MarketingSection tone="accent" pad="xl">
+      <MarketingSection tone="accent" pad="lg">
         <div className="mx-auto max-w-[44rem] space-y-6 text-center">
           <SectionHeading align="center" inverted>
             Tell us the cashflow you need. We&rsquo;ll find bonds that

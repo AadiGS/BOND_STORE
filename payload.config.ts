@@ -12,8 +12,10 @@ import {
   Badges,
   Banners,
   Bonds,
+  Customers,
   FAQs,
   Insights,
+  Invoices,
   Issuers,
   Leads,
   Media,
@@ -31,6 +33,7 @@ import {
   EmailSettings,
   Footer,
   Header,
+  InvoiceSettings,
   LegalBlocks,
   SEODefaults,
   SiteSettings,
@@ -60,6 +63,18 @@ export default buildConfig({
         { rel: 'shortcut icon', type: 'image/png', url: '/api/favicon' },
         { rel: 'apple-touch-icon', type: 'image/png', url: '/api/favicon' },
       ],
+    },
+    components: {
+      beforeNavLinks: [
+        '@/components/admin/MaturityTrackerNavLink#default',
+      ],
+      views: {
+        maturityTracker: {
+          Component: '@/components/admin/MaturityTracker#default',
+          path: '/maturity-tracker',
+          meta: { title: 'Bond Maturity Tracker' },
+        },
+      },
     },
     livePreview: {
       url: ({
@@ -117,6 +132,8 @@ export default buildConfig({
     Pages,
     Insights,
     Leads,
+    Customers,
+    Invoices,
     FAQs,
     AuditLogs,
   ],
@@ -130,6 +147,7 @@ export default buildConfig({
     LegalBlocks,
     EmailSettings,
     SiteSettings,
+    InvoiceSettings,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

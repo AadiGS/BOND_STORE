@@ -106,14 +106,19 @@ Payload admin at `/admin`. Each section maps to a sidebar item.
 
 ### Pages you CANNOT edit from admin
 
-Two marketing routes are hand-coded by the developer and do not read from the Pages collection:
+Several marketing routes are hand-coded by the developer and do not read from the Pages collection:
 
 | URL | Source file (developer edits this) |
 |---|---|
 | `/mutual-funds` (when listing flag is OFF) | `components/marketing/MutualFundsPage.tsx` |
 | `/products` (when listing flag is OFF) | `components/marketing/OtherProductsPage.tsx` |
+| `/why-bonds` | `components/marketing/WhyBondsPage.tsx` |
+| `/about` | `components/marketing/AboutPage.tsx` |
+| `/contact` | `app/(frontend)/contact/page.tsx` |
 
-The Pages records `mutual-funds` and `more-products` still exist in your admin (and carry an `adminNote` flagging this), but editing them changes nothing on the public site. To request copy changes on either page, contact the developer (Aadi — somaiya.aadi@gmail.com).
+The Pages records `mutual-funds`, `more-products`, and `about` still exist in your admin (and carry an `adminNote` flagging this), but editing them changes nothing on the public site. To request copy changes on any of these pages, contact the developer (Aadi — somaiya.aadi@gmail.com).
+
+> **About `/about` specifically.** The page is the founder bio for Saaransh Sonie. Facts on it (years of experience, past firms, families served, cumulative transactions advised, certifications) are pinned in code so they can't drift accidentally. To update any of these, ask Aadi to edit `components/marketing/AboutPage.tsx`. The page DOES read the SEBI / AMFI / IRDAI registration numbers live from Admin → Globals → Compliance, so updating those there flows through automatically.
 
 This is a deliberate trade-off: those two pages are the highest-design-touch routes on the site (custom illustrations, tables, accordions, alternating layouts). Maintaining the same visual quality through the page-builder would require many one-off block types. When the listing flags `mutualFundsListingEnabled` / `otherProductsListingEnabled` are flipped ON in `Site Settings`, those routes switch to the catalog listing UI and the marketing pages become unreachable until the flags are flipped off again.
 
@@ -289,7 +294,7 @@ Switches that hide or show entire sections of the public site without code chang
 | Site is down (5xx errors) | Check the deploy platform status page (Vercel / AWS) | Aadi immediately |
 | Audit log shows a login from an unfamiliar IP | Rotate super_admin password immediately; review the user's recent activity log | Aadi within the hour |
 | Compliance number on the footer is stale | Globals → Compliance → update; site refreshes within a minute | — |
-| Lead form submissions failing | Check `/api/leads` returns 200; check Turnstile site key / secret in env; check honeypot trip rate in logs | Aadi |
+| Lead form submissions failing | Check `/api/lead-submit` returns 200; check Turnstile site key / secret in env; check honeypot trip rate in logs | Aadi |
 
 **Escalation contacts** (fill these in before launch):
 - **Saaransh** (Super Admin / Partner): _____

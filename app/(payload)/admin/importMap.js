@@ -24,6 +24,10 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { BondYieldPreview as BondYieldPreview_92dce46bc10dcf5964e68d806c9c3ce8 } from '../../../components/admin/BondYieldPreview'
 import { PageOutline as PageOutline_3cad7bb3bb9ebfcf8f837f8466416517 } from '../../../components/admin/PageOutline'
 import { BlockInserter as BlockInserter_c5f3e9c77931562276bdf69dc8ec30c4 } from '../../../components/admin/BlockInserter'
+import { default as default_9bfa0e033c89475c476830b35b184296 } from '@/components/admin/CustomerHistory'
+import { default as default_4f63cc67f6ce4b63eef8816756bd071d } from '@/components/admin/GeneratePDFButton'
+import { default as default_cb14764de8c0cff3e59dd00ed88289de } from '@/components/admin/MaturityTrackerNavLink'
+import { default as default_b0bb08524fbcffba75445012d219fb10 } from '@/components/admin/MaturityTracker'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -54,5 +58,9 @@ export const importMap = {
   "/components/admin/BondYieldPreview#BondYieldPreview": BondYieldPreview_92dce46bc10dcf5964e68d806c9c3ce8,
   "/components/admin/PageOutline#PageOutline": PageOutline_3cad7bb3bb9ebfcf8f837f8466416517,
   "/components/admin/BlockInserter#BlockInserter": BlockInserter_c5f3e9c77931562276bdf69dc8ec30c4,
+  "@/components/admin/CustomerHistory#default": default_9bfa0e033c89475c476830b35b184296,
+  "@/components/admin/GeneratePDFButton#default": default_4f63cc67f6ce4b63eef8816756bd071d,
+  "@/components/admin/MaturityTrackerNavLink#default": default_cb14764de8c0cff3e59dd00ed88289de,
+  "@/components/admin/MaturityTracker#default": default_b0bb08524fbcffba75445012d219fb10,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
