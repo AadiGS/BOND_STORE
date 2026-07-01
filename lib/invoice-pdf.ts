@@ -64,9 +64,19 @@ type InvoiceDoc = Record<string, unknown> & {
   notes?: string
 }
 
+type MediaPointer =
+  | { id?: string | number; url?: string; filename?: string }
+  | string
+  | number
+  | null
+
 type Settings = Record<string, unknown> & {
-  letterhead?: { url?: string; filename?: string } | string | null
-  signature?: { url?: string; filename?: string } | string | null
+  // New SecureMedia pointers (preferred).
+  letterheadSecure?: MediaPointer
+  signatureSecure?: MediaPointer
+  // Legacy public-Media pointers (read-only deprecation path).
+  letterhead?: MediaPointer
+  signature?: MediaPointer
   firmGstin?: string
   panNumber?: string
   defaultTerms?: string
@@ -76,13 +86,19 @@ type Settings = Record<string, unknown> & {
 /* ─────────────── Media resolver ─────────────── */
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-// Media collection writes uploads to <repo-root>/public/uploads
-// (see collections/Media.ts staticDir).
 const MEDIA_DIR = path.resolve(here, '..', 'public', 'uploads')
+const SECURE_DIR = path.resolve(here, '..', 'private-uploads', 'secure')
 
+/**
+ * Resolve a media pointer to bytes on disk. Reads from secure-media if the
+ * caller passes a secure-media collection slug; otherwise falls back to the
+ * public Media collection. Used for letterhead + signature only — both render
+ * server-side into the generated PDF.
+ */
 const loadMediaBytes = async (
   payload: Payload,
   mediaRef: unknown,
+  collection: 'media' | 'secure-media' = 'media',
 ): Promise<Buffer | null> => {
   if (!mediaRef) return null
   const id =
@@ -92,15 +108,20 @@ const loadMediaBytes = async (
   if (id == null) return null
   try {
     const doc = (await payload.findByID({
-      collection: 'media',
+      collection,
       id,
       depth: 0,
-    })) as { filename?: string }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any)) as { filename?: string }
     if (!doc.filename) return null
-    const absPath = path.join(MEDIA_DIR, doc.filename)
+    const base = collection === 'secure-media' ? SECURE_DIR : MEDIA_DIR
+    const absPath = path.join(base, doc.filename)
     return await fs.readFile(absPath)
   } catch (err) {
-    logger.warn({ err, mediaRef }, 'loadMediaBytes: could not read media file')
+    logger.warn(
+      { err, mediaRef, collection },
+      'loadMediaBytes: could not read media file',
+    )
     return null
   }
 }
@@ -174,9 +195,17 @@ export const generateInvoicePDF = async (
     depth: 2,
   })) as unknown as Settings
 
+  // Prefer the SecureMedia pointers (post-migration). Fall back to the
+  // legacy public-Media pointers so a half-migrated environment still renders
+  // a letterhead; the migration script clears the legacy fields when it's
+  // done.
   const [letterheadBytes, signatureBytes] = await Promise.all([
-    loadMediaBytes(payload, settings.letterhead),
-    loadMediaBytes(payload, settings.signature),
+    settings.letterheadSecure
+      ? loadMediaBytes(payload, settings.letterheadSecure, 'secure-media')
+      : loadMediaBytes(payload, settings.letterhead, 'media'),
+    settings.signatureSecure
+      ? loadMediaBytes(payload, settings.signatureSecure, 'secure-media')
+      : loadMediaBytes(payload, settings.signature, 'media'),
   ])
 
   const pdf = await PDFDocument.create()

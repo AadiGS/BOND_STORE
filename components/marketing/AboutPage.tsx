@@ -31,6 +31,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { AboutStats } from './AboutStats'
 import { Eyebrow, MarketingSection, SectionHeading } from './_primitives'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -102,32 +103,7 @@ const WONT_DO = [
   'Anything we wouldn’t put our own family’s money in.',
 ] as const
 
-const HEADLINE_STATS = [
-  { value: '14', label: 'Years independent practice' },
-  { value: '75', label: 'Families advised' },
-  { value: '₹150 Cr+', label: 'Cumulative transactions' },
-] as const
-
 /* ───────────────────────── Local sub-components ───────────────────────── */
-
-function StatTile({
-  value,
-  label,
-}: {
-  value: string
-  label: string
-}) {
-  return (
-    <div className="text-center">
-      <p className="font-fraunces text-6xl font-semibold leading-none tracking-tight text-foreground sm:text-7xl lg:text-[7rem]">
-        {value}
-      </p>
-      <p className="mt-3 text-xs font-medium uppercase tracking-[0.18em] text-muted">
-        {label}
-      </p>
-    </div>
-  )
-}
 
 function CredentialItem({
   label,
@@ -199,25 +175,26 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
     <>
       {/* ────────────────── 1. Hero ────────────────── */}
       <MarketingSection
-        pad="xl"
-        className="bg-gradient-to-br from-primary/[0.04] via-background to-background"
+        pad="md"
+        className="!pt-4 sm:!pt-8 lg:!pt-12 bg-gradient-to-br from-primary/[0.04] via-background to-background"
       >
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[5fr_6fr] lg:gap-16">
-          <div className="order-1 mx-auto w-full max-w-md lg:order-none lg:max-w-none">
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl shadow-[0_30px_60px_-30px_rgba(14,42,92,0.35)] ring-1 ring-foreground/5">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[6fr_5fr] lg:gap-16">
+          <div className="order-1 mx-auto w-full max-w-2xl lg:order-none lg:max-w-none">
+            <div className="relative overflow-hidden rounded-3xl shadow-[0_30px_60px_-30px_rgba(14,42,92,0.35)] ring-1 ring-foreground/5">
               <Image
                 src="/about/saaransh.jpeg"
                 alt="Saaransh Sonie, Founder of Satyakii Finadvisors LLP"
-                fill
+                width={1344}
+                height={756}
                 priority
                 quality={90}
-                sizes="(min-width: 1024px) 42vw, (min-width: 640px) 70vw, 90vw"
-                className="object-cover object-top"
+                sizes="(min-width: 1024px) 50vw, (min-width: 640px) 80vw, 95vw"
+                className="h-auto w-full object-contain"
               />
-              {/* subtle dark vignette for portrait depth */}
+              {/* subtle warm wash for depth without darkening the photo */}
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-foreground/[0.06] via-transparent to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-foreground/[0.04] via-transparent to-transparent"
               />
             </div>
           </div>
@@ -252,18 +229,11 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
 
       {/* ────────────────── 2. Headline numbers ────────────────── */}
       <MarketingSection tone="tint" pad="lg">
-        <div className="mx-auto max-w-[44rem]">
-          <div className="grid grid-cols-1 gap-10 sm:grid-cols-3 sm:gap-6">
-            {HEADLINE_STATS.map((s) => (
-              <StatTile key={s.label} value={s.value} label={s.label} />
-            ))}
-          </div>
-          <p className="mt-10 text-center text-xs italic leading-relaxed text-muted sm:text-sm">
-            Numbers reflect 14 years of advisory work, including the period
-            preceding Satyakii Finadvisors LLP&rsquo;s formation in October
-            2024.
-          </p>
-        </div>
+        <AboutStats />
+        <p className="mx-auto mt-10 max-w-[44rem] text-center text-xs italic leading-relaxed text-muted sm:text-sm">
+          Numbers reflect 14 years of advisory work, including the period
+          preceding Satyakii Finadvisors LLP&rsquo;s formation in October 2024.
+        </p>
       </MarketingSection>
 
       {/* ────────────────── 3. Founding rationale ────────────────── */}

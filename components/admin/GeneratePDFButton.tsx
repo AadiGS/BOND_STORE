@@ -25,17 +25,35 @@ export default function GeneratePDFButton() {
         })
         if (!res.ok) return
         const json = (await res.json()) as Record<string, unknown>
-        const media = json.pdf as
+        // pdfFile is the SecureMedia pointer (post-refactor). pdf is the
+        // legacy public-Media pointer that gets cleared by the migration.
+        const secure = json.pdfFile as
+          | { filename?: string }
+          | string
+          | number
+          | null
+          | undefined
+        const legacy = json.pdf as
           | { url?: string; filename?: string }
           | string
           | number
           | null
           | undefined
         if (cancelled) return
-        if (media && typeof media === 'object') {
-          const url = media.url ?? null
-          const filename = media.filename ?? `invoice-${id}.pdf`
-          if (url) setPdf({ url, filename })
+        if (secure && typeof secure === 'object' && secure.filename) {
+          // SecureMedia files are served by the auth-checked route at
+          // /api/secure-media/file/<filename> — same-origin cookie auth.
+          setPdf({
+            url: `/api/secure-media/file/${secure.filename}`,
+            filename: secure.filename,
+          })
+        } else if (legacy && typeof legacy === 'object' && legacy.url) {
+          // Pre-migration record — render legacy public URL temporarily so
+          // existing invoices remain downloadable until the migration runs.
+          setPdf({
+            url: legacy.url,
+            filename: legacy.filename ?? `invoice-${id}.pdf`,
+          })
         }
       } catch {
         /* silent — no existing PDF is fine */

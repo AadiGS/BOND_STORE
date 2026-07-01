@@ -1,6 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
-import { canEditSiteSettings, readPublic } from '../access'
+import { canAccessSecureFiles, canEditSiteSettings } from '../access'
 
 export const InvoiceSettings: GlobalConfig = {
   slug: 'invoice-settings',
@@ -8,20 +8,42 @@ export const InvoiceSettings: GlobalConfig = {
   admin: {
     group: 'CRM',
     description:
-      'Letterhead, GST defaults, invoice-number sequence, and customer segmentation thresholds.',
+      'Letterhead, GST defaults, invoice-number sequence, and customer segmentation thresholds. CONTAINS PII (firm GSTIN, PAN, bank details) — read access is gated to super_admin + sales.',
   },
   access: {
-    read: readPublic,
+    // PII inside: bank account, GSTIN, PAN, letterhead pointer. Same gate as
+    // Invoices + Customers (canAccessSecureFiles == super_admin + sales).
+    read: canAccessSecureFiles,
     update: canEditSiteSettings,
   },
   fields: [
+    {
+      name: 'letterheadSecure',
+      type: 'upload',
+      relationTo: 'secure-media',
+      admin: {
+        description:
+          'PDF letterhead in the auth-gated SecureMedia collection. PREFERRED — used as the background of every generated invoice PDF.',
+      },
+    },
+    {
+      name: 'signatureSecure',
+      type: 'upload',
+      relationTo: 'secure-media',
+      admin: {
+        description:
+          'Optional. Stamped above the authorised-signatory line.',
+      },
+    },
     {
       name: 'letterhead',
       type: 'upload',
       relationTo: 'media',
       admin: {
         description:
-          'A4-proportioned image (recommended 2480×3508 PNG at 300 DPI). Used as the background of every generated invoice PDF.',
+          'DEPRECATED — legacy public-Media letterhead pointer. Kept only so the migration script can move historical letterheads to letterheadSecure.',
+        condition: (data) => Boolean(data?.letterhead),
+        readOnly: true,
       },
     },
     {
@@ -30,7 +52,9 @@ export const InvoiceSettings: GlobalConfig = {
       relationTo: 'media',
       admin: {
         description:
-          'Optional. Stamped above the authorised-signatory line.',
+          'DEPRECATED — legacy public-Media signature pointer. Migration moves this to signatureSecure.',
+        condition: (data) => Boolean(data?.signature),
+        readOnly: true,
       },
     },
     {

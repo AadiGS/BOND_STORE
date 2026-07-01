@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 // Compact trust-strip stats. Indicative — sourced from internal CRM
 // snapshots, not real-time market data, so HR3 doesn't apply (no rates/yields).
 const TRUST_STATS = [
-  { value: '50+', label: 'Listed Bonds' },
+  { value: '₹150 Cr+', label: 'Cumulative transactions' },
   { value: '200+', label: 'MF Schemes' },
   { value: '500+', label: 'Families served' },
   { value: '20+', label: 'Years in practice' },

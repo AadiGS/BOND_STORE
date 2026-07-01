@@ -61,6 +61,25 @@ export const canEditSiteSettings: Access = ({ req }) => isSuperAdmin(req)
 /** User management is super_admin only. */
 export const canEditUsers: Access = ({ req }) => isSuperAdmin(req)
 
+/**
+ * Secure files (invoices, customer documents, letterheads). Gates the
+ * SecureMedia collection AND the auth-checked /api/secure-media/file/...
+ * route handler. Mirrors the roles that can already read customers + invoices
+ * (canReadLeads / canEditLeads), so a Sales user who can already see an
+ * invoice in the admin can also download its PDF.
+ *
+ * Spec asked for `crm_manager`; this codebase does not have that role.
+ * The closest existing equivalent is super_admin + sales — both roles already
+ * see customer PII via canReadLeads / canEditLeads, so granting them download
+ * rights changes nothing about who sees what. See docs/security.md.
+ */
+export const canAccessSecureFiles: Access = ({ req }) =>
+  hasRole(req, ['super_admin', 'sales'])
+
+/** Boolean helper for use inside route handlers (NOT a Payload Access shape). */
+export const canAccessSecureFilesBool = (req: PayloadRequest): boolean =>
+  hasRole(req, ['super_admin', 'sales'])
+
 /* ─────────── Sidebar visibility helpers (admin.hidden) ─────────── */
 /* Each returns true to HIDE the collection from the sidebar for users not   */
 /* in the allowed roles. Logged-out users see nothing (admin login screen).  */

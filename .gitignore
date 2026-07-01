@@ -26,6 +26,11 @@ yarn-error.log*
 # local uploads / media
 /uploads
 /public/uploads
+# private-uploads holds the SecureMedia collection's files (invoice PDFs,
+# letterheads, customer documents). NEVER move anything here into /public —
+# Next.js would serve it without auth. The runtime SHOULD only access these
+# through /api/secure-media/file/<filename>, which checks auth + role.
+/private-uploads
 
 # misc
 .DS_Store

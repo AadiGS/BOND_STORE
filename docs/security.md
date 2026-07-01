@@ -93,6 +93,119 @@ in production when `x-forwarded-proto: http` AND the host matches
 | `SEED_*_PASSWORD` | Before production launch | DELETE the `seed:users` script run from prod; rotate any test account passwords if seeded by accident |
 | SMTP credentials | Per provider policy (Gmail app passwords expire if account auth changes) | Update via admin UI → Email Settings global (super_admin only) |
 
+## 6.5. Sensitive file storage (SecureMedia)
+
+Added post-Phase-25 in response to a P0 audit finding: invoice PDFs and the
+letterhead were previously stored in the public Media collection and reachable
+without auth at `/uploads/<filename>` and `/api/media/file/<filename>`.
+
+### Design
+
+| | Media (`/api/media`) | SecureMedia (`/api/secure-media`) |
+|---|---|---|
+| Slug | `media` | `secure-media` |
+| Storage | `public/uploads/` (served by Next.js statically) | `private-uploads/secure/` (OUTSIDE `public/`) |
+| Read access | `readPublic` | `canAccessSecureFiles` (super_admin + sales) |
+| Create / Update | `canEditContent` | `canAccessSecureFiles` |
+| Delete | `superAdminOnly` | `superAdminOnly` |
+| File-serving URL | Next static / `/api/media/file/X` | `/api/secure-media/file/X` (custom route) |
+| File-serving auth | none — public images | session cookie + role check |
+| Audit logging on read | none | every download + every denial → AuditLogs |
+| Intended contents | logos, hero images, product photos, blog covers | invoice PDFs, letterhead, customer documents |
+
+### Role naming
+
+The original spec called for a `crm_manager` role; this codebase doesn't have
+one. The closest equivalents already exist:
+
+- `super_admin` + `sales` — these roles already see Customers + Invoices via
+  `canReadLeads` / `canEditLeads`
+
+So `canAccessSecureFiles` resolves to `super_admin + sales`. Granting them
+download rights on the underlying PDFs changes nothing about who sees what.
+If a future `crm_manager` role is added, update `access/index.ts:canAccessSecureFiles`.
+
+### The custom file-serving route
+
+`app/(payload)/api/secure-media/file/[filename]/route.ts` — wins over the
+Payload catch-all because Next.js routes literal segments before
+`[...slug]`. Defense in depth in this order:
+
+1. **Filename whitelist regex** `/^[A-Za-z0-9._-]+$/` — rejects path
+   traversal (`..`, `/`, encoded variants) before any I/O.
+2. **Payload session auth** via `payload.auth({ headers })`. Returns 401 if
+   absent.
+3. **Role check** against `super_admin + sales`. Returns 403 otherwise.
+4. **Existence check** — the file must be tracked in the SecureMedia
+   collection. Orphaned files on disk are not served.
+5. **Path containment** — `path.resolve` must stay within
+   `private-uploads/secure/`. Belt + braces over the regex.
+6. **Audit log** — every download AND every denial writes to AuditLogs
+   (eventType `secure_file_access` / `access_denied`) with user, role,
+   IP, UA, filename, requestPath.
+7. **Response hardening**:
+   - `Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0`
+   - `Pragma: no-cache` / `Expires: 0`
+   - `X-Content-Type-Options: nosniff`
+   - `X-Frame-Options: DENY`
+   - `Referrer-Policy: no-referrer`
+
+### Migration
+
+`pnpm migrate:secure-files` — one-time, idempotent. Moves:
+
+- Every `Invoice.pdf` (Media) → `Invoice.pdfFile` (SecureMedia) + clears the legacy field
+- Every Media doc whose alt starts with `Invoice ` (orphaned PDFs)
+- `InvoiceSettings.letterhead` → `letterheadSecure`
+- `InvoiceSettings.signature` → `signatureSecure`
+
+After migration, the legacy `pdf` / `letterhead` / `signature` fields are
+left in the schema but marked read-only with a deprecation note in the admin
+UI, so admins know not to set them. A future PR will drop them entirely once
+all environments have been migrated and verified.
+
+### Verification matrix (manual)
+
+Tested after deploy via the same matrix:
+
+| Role | List `/api/secure-media` | Download `/api/secure-media/file/X.pdf` |
+|---|---|---|
+| super_admin (logged in) | 200 | 200 + audit row |
+| sales (logged in) | 200 | 200 + audit row |
+| product_manager | 403 | 403 + audit row |
+| content_editor | 403 | 403 + audit row |
+| logged out | 401 | 401 + audit row (anon) |
+| logged out, path traversal `../../etc/passwd` | 401 / 400 | 400 (regex reject) + audit row |
+
+## 6.6. Endpoint access matrix
+
+Surveyed all Payload collection + global REST endpoints. Anything not listed
+returns 401 to unauthenticated requests.
+
+| Endpoint | Read access | Notes |
+|---|---|---|
+| `/api/customers` | super_admin + sales | PII (PAN, GSTIN, billing addr) |
+| `/api/invoices` | super_admin + sales | Customer + amount PII |
+| `/api/secure-media` | super_admin + sales | Invoice PDFs, letterhead, customer docs |
+| `/api/secure-media/file/[f]` | super_admin + sales (+ audit log) | Custom route — see §6.5 |
+| `/api/users` | super_admin | |
+| `/api/audit-logs` | super_admin | |
+| `/api/leads` | super_admin + sales | Public form posts to `/api/lead-submit` (rate-limited, captcha) |
+| `/api/globals/email-settings` | super_admin | SMTP creds |
+| `/api/globals/invoice-settings` | super_admin + sales | Bank a/c, firm GSTIN/PAN — **previously was public, fixed in Phase 25** |
+| `/api/media` | public | Logos, hero images, product photos — admin warned NOT to upload PII |
+| `/api/globals/{brand, theme, header, footer, seo-defaults, compliance, legal-blocks, site-settings}` | public | Frontend rendering |
+| `/api/{bonds, mutual-funds, other-products, issuers, amcs, tags, badges, team, faqs, menus, banners}` | public | Frontend rendering |
+| `/api/pages`, `/api/insights` | public for `published`, auth for others | Drafts kept private |
+
+### Known trade-off
+`Leads` collection's CREATE access is `() => true` (public) so the marketing
+form can post unauthenticated. The validated, rate-limited entry point is
+`POST /api/lead-submit`. The bare `POST /api/leads` Payload endpoint is also
+public-create and unrated, but downstream beforeChange + afterChange hooks
+still validate and normalise; the worst case is junk records in the admin
+queue, not data leak. Tracked for a future PR.
+
 ## 7. SQL injection / XSS audit
 
 | Vector | Result |

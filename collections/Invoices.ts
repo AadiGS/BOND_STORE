@@ -317,11 +317,23 @@ export const Invoices: CollectionConfig = {
       ],
     },
     {
+      name: 'pdfFile',
+      type: 'upload',
+      relationTo: 'secure-media',
+      admin: {
+        description:
+          'PDF artifact in the auth-gated SecureMedia collection. Populated by the generate endpoint. Replaces the legacy `pdf` field; see scripts/migrate-invoice-files.ts.',
+      },
+    },
+    {
       name: 'pdf',
       type: 'upload',
       relationTo: 'media',
       admin: {
-        description: 'PDF artifact. Populated by the generate endpoint.',
+        description:
+          'DEPRECATED — legacy public-Media pointer. Kept only so the migration script can find historical PDFs and move them to pdfFile. Do NOT set on new invoices.',
+        condition: (data) => Boolean(data?.pdf),
+        readOnly: true,
       },
     },
     {

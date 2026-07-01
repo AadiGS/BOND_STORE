@@ -39,7 +39,7 @@ export const Media: CollectionConfig = {
     useAsTitle: 'alt',
     defaultColumns: ['filename', 'alt', 'mimeType', 'filesize'],
     description:
-      'Image and PDF uploads. Stored on local disk during development; S3 swap is wired in a later phase via env vars.',
+      'PUBLIC files only — logos, hero images, product photos, blog covers, marketing PDFs. Anything uploaded here is served at /uploads/<filename> WITHOUT authentication. Do NOT upload invoices, customer documents, scanned KYC, or anything else containing PII — use the "Secure files" collection (CRM group) for those.',
   },
   upload: {
     staticDir: path.resolve(dirname, '../public/uploads'),

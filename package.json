@@ -22,6 +22,7 @@
     "seed:insights": "tsx scripts/seed-insights.ts",
     "seed:leads": "tsx scripts/seed-leads.ts",
     "seed:billing": "tsx scripts/seed-billing.ts",
+    "migrate:secure-files": "tsx scripts/migrate-invoice-files.ts",
     "seed:all": "pnpm seed && pnpm seed:users && pnpm seed:bonds && pnpm seed:mfs && pnpm seed:other-products && pnpm seed:pages && pnpm seed:banners && pnpm seed:insights && pnpm seed:leads",
     "payload": "payload",
     "generate:importmap": "payload generate:importmap",

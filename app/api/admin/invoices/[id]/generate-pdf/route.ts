@@ -30,10 +30,17 @@ export async function POST(_req: Request, { params }: Params) {
   try {
     const { bytes, filename } = await generateInvoicePDF(id, payload)
 
+    // Write into the auth-gated SecureMedia collection. The file lands in
+    // private-uploads/secure/ and is only retrievable via the auth-checked
+    // route handler at /api/secure-media/file/<filename>.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const media = (await (payload as any).create({
-      collection: 'media',
-      data: { alt: `Invoice ${filename}` },
+    const secureFile = (await (payload as any).create({
+      collection: 'secure-media',
+      data: {
+        alt: `Invoice ${filename}`,
+        documentType: 'invoice',
+        relatedInvoice: id,
+      },
       file: {
         data: Buffer.from(bytes),
         mimetype: 'application/pdf',
@@ -41,14 +48,14 @@ export async function POST(_req: Request, { params }: Params) {
         size: bytes.byteLength,
       },
       user,
-    })) as { id: string | number; url?: string; filename?: string }
+    })) as { id: string | number; filename?: string }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updated = (await (payload as any).update({
       collection: 'invoices',
       id,
       data: {
-        pdf: media.id,
+        pdfFile: secureFile.id,
         status: 'generated',
         generatedAt: new Date().toISOString(),
         generatedBy: user.id,
@@ -68,9 +75,12 @@ export async function POST(_req: Request, { params }: Params) {
     return NextResponse.json({
       ok: true,
       invoiceId: id,
-      mediaId: media.id,
-      url: media.url ?? null,
-      filename: media.filename ?? filename,
+      mediaId: secureFile.id,
+      // Build the secure URL — the file IS NOT served by Payload's default
+      // upload handler because it lives outside public/. The client must hit
+      // the auth-checked route below.
+      url: `/api/secure-media/file/${secureFile.filename ?? filename}`,
+      filename: secureFile.filename ?? filename,
     })
   } catch (err) {
     logger.error({ err, invoiceId: id }, 'generate-pdf: failed')
