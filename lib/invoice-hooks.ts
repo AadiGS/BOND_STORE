@@ -17,7 +17,11 @@ export const snapshotBondLineItems: CollectionBeforeChangeHook = async ({
   data,
   req,
 }) => {
-  const items = Array.isArray(data?.lineItems) ? data.lineItems : []
+  // Skip on partial updates that don't touch line items (e.g. the Generate-PDF
+  // route attaching pdfFile/status). Without this guard the hook would return
+  // `lineItems: []` and wipe the stored items. See computeTotals in Invoices.ts.
+  if (!Array.isArray(data?.lineItems)) return data
+  const items = data.lineItems
   const next = await Promise.all(
     items.map(async (it: Record<string, unknown>) => {
       if (it.itemType !== 'existing_bond' || !it.linkedBond) return it

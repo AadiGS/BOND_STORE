@@ -1,6 +1,5 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import {
   PDFDocument,
@@ -85,9 +84,13 @@ type Settings = Record<string, unknown> & {
 
 /* ─────────────── Media resolver ─────────────── */
 
-const here = path.dirname(fileURLToPath(import.meta.url))
-const MEDIA_DIR = path.resolve(here, '..', 'public', 'uploads')
-const SECURE_DIR = path.resolve(here, '..', 'private-uploads', 'secure')
+// Resolve from the runtime working directory (project root), NOT from this
+// module's path via import.meta.url — under a bundled production build the
+// module no longer sits in <project>/lib, so a module-relative path would miss
+// the letterhead/signature. process.cwd() matches where Payload's upload
+// adapter actually writes files, and mirrors the secure-media download route.
+const MEDIA_DIR = path.resolve(process.cwd(), 'public', 'uploads')
+const SECURE_DIR = path.resolve(process.cwd(), 'private-uploads', 'secure')
 
 /**
  * Resolve a media pointer to bytes on disk. Reads from secure-media if the

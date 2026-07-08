@@ -29,7 +29,13 @@ const audit = createAuditHooks(
  * Customer aggregate hook has accurate values to roll up.
  */
 const computeTotals: CollectionBeforeChangeHook = async ({ data }) => {
-  const items = Array.isArray(data?.lineItems) ? data.lineItems : []
+  // Only recompute when the caller actually sent lineItems (a full save from the
+  // admin form). Partial programmatic updates — e.g. the Generate-PDF route
+  // attaching pdfFile/status — must NOT run this, or it would wipe the stored
+  // line items and zero the totals, then fail `lineItems` (required, minRows 1)
+  // validation and abort the update.
+  if (!Array.isArray(data?.lineItems)) return data
+  const items = data.lineItems
   let subtotal = 0
   let totalCommission = 0
   const recomputedItems = items.map((it: Record<string, unknown>) => {

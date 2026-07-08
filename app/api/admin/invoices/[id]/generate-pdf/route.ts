@@ -28,6 +28,20 @@ export async function POST(_req: Request, { params }: Params) {
   }
 
   try {
+    // Capture any existing PDF pointer up front so we can delete the superseded
+    // file after a successful re-generate (prevents orphan accumulation in
+    // private-uploads/secure/).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const existingInvoice = (await (payload as any).findByID({
+      collection: 'invoices',
+      id,
+      depth: 0,
+    })) as { pdfFile?: string | number | { id?: string | number } | null }
+    const previousPdfId =
+      existingInvoice?.pdfFile && typeof existingInvoice.pdfFile === 'object'
+        ? (existingInvoice.pdfFile.id ?? null)
+        : (existingInvoice?.pdfFile ?? null)
+
     const { bytes, filename } = await generateInvoicePDF(id, payload)
 
     // Write into the auth-gated SecureMedia collection. The file lands in
@@ -62,6 +76,25 @@ export async function POST(_req: Request, { params }: Params) {
       },
       user,
     })) as { invoiceNumber: string }
+
+    // Best-effort cleanup of the superseded PDF. Runs after the invoice is
+    // safely repointed at the new file, so a delete failure never orphans the
+    // live PDF — it only leaves the old one behind (logged for manual sweep).
+    if (previousPdfId != null && previousPdfId !== secureFile.id) {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (payload as any).delete({
+          collection: 'secure-media',
+          id: previousPdfId,
+          user,
+        })
+      } catch (err) {
+        logger.warn(
+          { err, previousPdfId, invoiceId: id },
+          'generate-pdf: could not delete superseded PDF — manual cleanup may be needed',
+        )
+      }
+    }
 
     logAudit(payload, {
       eventType: 'invoice_generated',
