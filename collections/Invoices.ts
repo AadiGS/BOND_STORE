@@ -28,7 +28,7 @@ const audit = createAuditHooks(
  * before every save so admin always sees consistent numbers and the
  * Customer aggregate hook has accurate values to roll up.
  */
-const computeTotals: CollectionBeforeChangeHook = async ({ data }) => {
+export const computeTotals: CollectionBeforeChangeHook = async ({ data }) => {
   // Only recompute when the caller actually sent lineItems (a full save from the
   // admin form). Partial programmatic updates — e.g. the Generate-PDF route
   // attaching pdfFile/status — must NOT run this, or it would wipe the stored
