@@ -174,7 +174,7 @@ SEBI reference, and grievance officer detail shown on the site.
 
 **Sections**:
 - LLP details (CIN, PAN, registered address)
-- Authorised Person codes (SMC Global, Prudent Corporate)
+- Referral partner codes (SMC Global, Prudent Corporate)
 - SEBI registration references
 - Grievance Officer (name, designation, email, phone, response timeline)
 - Escalation path text

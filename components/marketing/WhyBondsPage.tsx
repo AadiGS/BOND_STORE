@@ -178,7 +178,7 @@ const DIFFERENTIATORS = [
   {
     icon: Network,
     title: 'Two principal brokers, broader access',
-    body: 'Authorised Person of both SMC Global Securities and Prudent Corporate Advisory Services. We can source bond opportunities across two regulated platforms — including PSU primary issuances and quality secondary-market paper.',
+    body: 'Referral partner for both SMC Global Securities and Prudent Corporate Advisory Services. We can source bond opportunities across two regulated platforms — including PSU primary issuances and quality secondary-market paper.',
   },
   {
     icon: Compass,

@@ -116,7 +116,7 @@ export function CompliancePostscript({ compliance, variant = 'footer' }: Props) 
       <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
         {principals.length > 0 ? (
           <div className="space-y-2 lg:col-start-1">
-            <h4 className={headingClass}>Authorised Partner of</h4>
+            <h4 className={headingClass}>Referral partner for</h4>
             <ul className="space-y-1.5">
               {principals.map((p) => (
                 <li key={p.name} className="text-xs leading-relaxed">

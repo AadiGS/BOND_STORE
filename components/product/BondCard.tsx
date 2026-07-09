@@ -132,8 +132,8 @@ const principalLine = (compliance?: Compliance): string => {
     .filter(Boolean)
     .join(', ')
   return regs
-    ? `Distributed by Satyakii Finadvisors LLP, Authorised Partner of ${names}. SEBI Reg. ${regs}. Transactions executed offline through the principal broker.`
-    : `Distributed by Satyakii Finadvisors LLP, Authorised Partner of ${names}. Transactions executed offline through the principal broker.`
+    ? `Introduced by Satyakii Finadvisors LLP, referral partner for ${names}. Principal broker SEBI Reg. ${regs}. Transactions are executed by the principal broker.`
+    : `Introduced by Satyakii Finadvisors LLP, referral partner for ${names}. Transactions are executed by the principal broker.`
 }
 
 const MiniStat = ({

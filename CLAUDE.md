@@ -4,7 +4,7 @@
 
 \## What this is
 
-Bond catalog + lead-gen website for Satyakii Finadvisors LLP, an Authorised Person of SMC Global and Prudent Corporate. Listed bonds, mutual funds, and other financial products. No transactions on site, no user login, info + enquiry only.
+Bond catalog + lead-gen website for Satyakii Finadvisors LLP, a referral partner for SMC Global and Prudent Corporate. Listed bonds, mutual funds, and other financial products. No transactions on site, no user login, info + enquiry only.
 
 
 

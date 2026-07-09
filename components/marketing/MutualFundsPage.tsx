@@ -237,7 +237,7 @@ const DIFFERENTIATORS: Array<{
   {
     icon: Network,
     title: 'Two principal brokers, broader access',
-    body: 'As Authorised Person of SMC Global and Prudent Corporate, we work across multiple AMC channels — including Direct Plans where appropriate for the client.',
+    body: 'As a referral partner for SMC Global and Prudent Corporate, we work across multiple AMC channels — including Direct Plans where appropriate for the client.',
   },
   {
     icon: Compass,
@@ -284,12 +284,13 @@ const FAQS: FaqItem[] = [
     ),
   },
   {
-    q: 'Will you advise on rebalancing my existing portfolio?',
+    q: 'Will you help review my existing portfolio?',
     a: (
       <>
-        Yes. We review your current holdings across AMCs and suggest changes
-        based on your evolving goals, tax position, and prevailing market
-        context. The review is part of our service, not a separate engagement.
+        Yes. We review your current holdings across AMCs and share information
+        on options based on your evolving goals, tax position, and prevailing
+        market context. The review is part of our service, not a separate
+        engagement.
       </>
     ),
   },
@@ -321,8 +322,8 @@ const FAQS: FaqItem[] = [
 const PROCESS_STEPS: Array<{ title: string; body: string }> = [
   { title: 'You enquire', body: 'Through the form, a call, or WhatsApp. No obligation, no auto-enrolment.' },
   { title: 'We schedule a call', body: 'About 30 minutes, free. We understand your goal, horizon, and risk tolerance.' },
-  { title: 'We share a recommendation note', body: 'A short written brief with our reasoning and the scheme documents linked.' },
-  { title: 'You decide; we execute offline', body: 'Transactions happen through SMC Global or Prudent Corporate channels, depending on the recommendation.' },
+  { title: 'We share an information note', body: 'A short written brief with the relevant scheme information and documents linked.' },
+  { title: 'You decide; the broker executes offline', body: 'Transactions happen through SMC Global or Prudent Corporate channels, based on your decision.' },
   { title: 'Quarterly check-ins, ad-hoc reviews', body: 'On a regular cadence — and whenever you want to add, redeem, switch, or rebalance.' },
 ]
 
@@ -673,7 +674,7 @@ export function MutualFundsPage() {
           <ProseBody align="center" className="mx-auto">
             Mutual funds are regulated investments. They are not assured.
             Here&rsquo;s the honest list of risks we&rsquo;ll discuss with you
-            before recommending anything.
+            before you decide anything.
           </ProseBody>
         </div>
         <div className="mx-auto mt-12 grid max-w-[60rem] grid-cols-1 gap-5 sm:grid-cols-2">

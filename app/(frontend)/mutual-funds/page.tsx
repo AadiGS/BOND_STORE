@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Mutual Funds | Satyakii Finadvisors',
   description:
-    'Browse curated mutual fund schemes. NAV, returns and AUM shown are historical — past performance is not a predictor of future returns.',
+    'Browse mutual fund schemes. NAV, returns and AUM shown are historical — past performance is not a predictor of future returns.',
 }
 
 const parseCsv = (v: string | undefined): string[] =>

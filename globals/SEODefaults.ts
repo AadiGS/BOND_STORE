@@ -31,7 +31,7 @@ export const SEODefaults: GlobalConfig = {
       name: 'defaultDescription',
       type: 'textarea',
       defaultValue:
-        'Authorised Partner of SMC Global and Prudent Corporate. Explore listed bonds, mutual funds, and fixed income solutions.',
+        'Referral partner for SMC Global and Prudent Corporate. Explore listed bonds, mutual funds, and fixed income solutions.',
       validate: validateMaxLen(160),
       admin: { description: 'Hard cap at 160 characters for search snippet.' },
     },

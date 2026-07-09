@@ -308,7 +308,8 @@ export default async function ComparePage({ searchParams }: Props) {
           ) : null}
 
           <p className="mt-6 text-xs text-muted">
-            Use this comparison as a starting point. Yields, prices, and
+            Information only — not investment advice. Use this comparison as a
+            starting point. Yields, prices, and
             accrued interest are sourced as of the previous trading day and
             subject to change. Actual transaction prices may differ.
           </p>

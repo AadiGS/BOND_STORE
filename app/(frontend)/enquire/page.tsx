@@ -85,8 +85,8 @@ export default async function EnquirePage({ searchParams }: Props) {
             <li className="flex items-start gap-3 rounded-[var(--radius)] border border-border bg-background p-4 text-sm">
               <ShieldCheck className="mt-0.5 h-5 w-5 text-primary" />
               <span>
-                No spam, no aggressive selling — just clear, useful
-                information.
+                No spam, no aggressive selling — clear, useful information
+                only, not investment advice.
               </span>
             </li>
             <li className="flex items-start gap-3 rounded-[var(--radius)] border border-border bg-background p-4 text-sm">

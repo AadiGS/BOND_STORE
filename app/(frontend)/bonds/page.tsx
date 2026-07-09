@@ -87,7 +87,7 @@ export default async function BondsListingPage({ searchParams }: Props) {
             Bonds & NCDs
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            Curated listed corporate bonds on NSE and BSE. Yields and prices
+            Listed corporate bonds on NSE and BSE. Yields and prices
             are sourced as of the previous trading day and subject to change.
           </p>
         </Container>

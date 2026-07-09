@@ -80,7 +80,7 @@ const PRINCIPLES = [
     icon: ShieldCheck,
     title: 'Only secured paper',
     body:
-      'Government bonds and secured corporate bonds. No unsecured exposure dressed up as safe. No exotic structures we wouldn’t recommend to our own family.',
+      'Government bonds and secured corporate bonds. No unsecured exposure dressed up as safe. No exotic structures we wouldn’t hold in our own family’s portfolio.',
   },
   {
     icon: Compass,
@@ -261,7 +261,7 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
           </p>
           <p className="text-lg leading-[1.85] text-foreground/85 sm:text-xl">
             Bonds are the core of what I do. Government bonds and secured
-            corporate bonds, specifically. I don&rsquo;t recommend instruments
+            corporate bonds, specifically. I don&rsquo;t hold instruments
             I wouldn&rsquo;t put my own family&rsquo;s money in.
           </p>
         </div>
@@ -302,8 +302,8 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
               families.
             </CredentialItem>
             <CredentialItem label="Regulatory standing">
-              Authorised Person of SMC Global Securities and Prudent Corporate
-              Advisory Services. SEBI registered through principal brokers.
+              Referral partner for SMC Global Securities and Prudent Corporate
+              Advisory Services.
             </CredentialItem>
           </div>
         </div>
@@ -368,11 +368,10 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
           </SectionHeading>
           <p className="mt-6 text-base leading-[1.85] text-foreground/80 sm:text-lg">
             Satyakii Finadvisors LLP is constituted as an LLP under Indian law.
-            The practice operates as an Authorised Person of SMC Global
+            The practice operates as a referral partner for SMC Global
             Securities Ltd and Prudent Corporate Advisory Services Ltd, both
             SEBI registered. We are not a registered Investment Adviser under
-            SEBI; our role is advisory and product distribution within the AP
-            framework. All compensation comes from the principal brokers based
+            SEBI; our role is to introduce clients to these principal brokers. All compensation comes from the principal brokers based
             on transactions you choose to make. We disclose compensation in
             writing on request.
           </p>

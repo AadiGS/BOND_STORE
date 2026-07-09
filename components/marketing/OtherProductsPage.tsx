@@ -65,7 +65,7 @@ const DIFFERENTIATORS = [
   {
     icon: Network,
     title: 'Broader licensed access',
-    body: 'Authorised Person of SMC Global and Prudent Corporate, working with IRDAI-registered insurance partners. The product lineup is wider than any single-channel distributor.',
+    body: 'Referral partner for SMC Global and Prudent Corporate, working with IRDAI-registered insurance partners. The product lineup is wider than any single-channel distributor.',
   },
   {
     icon: Compass,
@@ -344,7 +344,7 @@ export function OtherProductsPage() {
             <p className="text-xs leading-relaxed text-muted italic">
               <strong className="not-italic text-foreground">How we help —</strong>{' '}
               we track rates across partner banks and NBFCs (they change
-              weekly) and recommend a structure that fits your liquidity,
+              weekly) and share information on structures that may fit your liquidity,
               tax bracket, and tolerance for issuer-specific credit risk.
             </p>
           </div>
@@ -393,7 +393,7 @@ export function OtherProductsPage() {
               we only bring opportunities from companies on which we have
               done meaningful diligence (founders, cap table, latest
               round, sector context, listing timeline). We do not push
-              pre-IPO as a primary recommendation and always discuss the
+              pre-IPO as a primary option and always discuss the
               risks first.
             </p>
           </div>
@@ -541,7 +541,7 @@ export function OtherProductsPage() {
             <p className="text-xs leading-relaxed text-muted italic">
               <strong className="not-italic text-foreground">How we help —</strong>{' '}
               we assess dependents, existing conditions, and employer-cover
-              continuity, then recommend a plan from our IRDAI-registered
+              continuity, then share information on plans from our IRDAI-registered
               partners. Insurance commissions are disclosed in writing.
             </p>
           </div>
@@ -787,7 +787,7 @@ export function OtherProductsPage() {
             </Callout>
             <Callout icon={Shield} title="Regulatory status">
               We are NOT a registered Investment Adviser under SEBI. We
-              operate as an Authorised Person of SMC Global Securities
+              operate as a referral partner for SMC Global Securities
               Limited and Prudent Corporate Advisory Services Limited. For
               insurance, we transact through IRDAI-registered partners.
             </Callout>
@@ -805,7 +805,7 @@ export function OtherProductsPage() {
       <MarketingSection tone="accent" pad="xl">
         <div className="mx-auto max-w-[44rem] space-y-6 text-center">
           <SectionHeading align="center" inverted>
-            Tell us your portfolio gap. We&rsquo;ll suggest what fits.
+            Tell us your portfolio gap. We&rsquo;ll share what may fit.
           </SectionHeading>
           <ProseBody align="center" inverted className="mx-auto">
             Goal-first, transparent pricing, no product of the month.

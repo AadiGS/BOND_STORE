@@ -77,7 +77,7 @@ async function seedPages() {
           blockType: 'hero',
           headline: 'Curated Bonds and Mutual Funds — Information You Can Act On',
           subheadline:
-            'Satyakii Finadvisors LLP — Authorised Person of SMC Global and Prudent Corporate. Browse listed offerings and enquire to transact offline.',
+            'Satyakii Finadvisors LLP — referral partner for SMC Global and Prudent Corporate. Browse listed offerings and enquire to transact offline.',
           backgroundOverlay: 'gradient_dark',
           alignment: 'left',
           ctaPrimary: { enabled: true, label: 'Enquire Now', link: '/enquire' },
@@ -171,7 +171,7 @@ async function seedPages() {
           blockType: 'text-block',
           content: lexicalParagraphs([
             'Satyakii Finadvisors LLP is an advisory firm focused on listed bonds, mutual funds, and adjacent fixed-income solutions for retail and HNI investors.',
-            'We are registered as an Authorised Person under both SMC Global Securities and Prudent Corporate Advisory Services.',
+            'We work as a referral partner for both SMC Global Securities and Prudent Corporate Advisory Services.',
             'Our work is information-first: we research, present, and answer questions. Investors transact offline through the principal broker.',
           ]),
           width: 'medium',

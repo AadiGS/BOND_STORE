@@ -66,7 +66,7 @@ export const Compliance: GlobalConfig = {
         },
         {
           label: 'AP Codes',
-          description: 'Authorised Person codes by principal and exchange.',
+          description: 'Broker / referral codes by principal and exchange.',
           fields: [
             {
               name: 'apCodes',

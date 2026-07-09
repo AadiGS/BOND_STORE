@@ -30,7 +30,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Satyakii Finadvisors LLP — Listed Bonds & Mutual Funds',
   description:
-    'Independent advisory for listed bonds, mutual funds, and fixed-income solutions. Authorised Person of SMC Global and Prudent Corporate. Information-first, indicative pricing, enquiry-only.',
+    'Independent advisory for listed bonds, mutual funds, and fixed-income solutions. Referral partner for SMC Global and Prudent Corporate. Information-first, indicative pricing, enquiry-only.',
 }
 
 // Compact trust-strip stats. Indicative — sourced from internal CRM
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 const TRUST_STATS = [
   { value: '₹150 Cr+', label: 'Cumulative transactions' },
   { value: '200+', label: 'MF Schemes' },
-  { value: '500+', label: 'Families served' },
+  { value: '150+', label: 'Families served' },
   { value: '20+', label: 'Years in practice' },
 ]
 
@@ -55,7 +55,7 @@ const PILLARS = [
     icon: BarChart3,
     title: 'Mutual Funds',
     blurb:
-      'Curated debt, hybrid, and equity schemes. AMC fact-sheets, expense ratios, and historical returns at a glance.',
+      'Debt, hybrid, and equity schemes. AMC fact-sheets, expense ratios, and historical returns at a glance.',
     href: '/mutual-funds',
     cta: 'Explore MFs',
   },
@@ -78,12 +78,12 @@ const VALUE_PROPS = [
   {
     icon: Network,
     title: 'Two principal brokers, broader access',
-    body: 'We work as Authorised Person of both SMC Global Securities and Prudent Corporate Advisory Services. Most advisors are tied to one. We can show you opportunities and product lines across two regulated platforms, helping you compare honestly.',
+    body: 'We work as a referral partner for both SMC Global Securities and Prudent Corporate Advisory Services. Most advisors are tied to one. We can show you opportunities and product lines across two regulated platforms, helping you compare honestly.',
   },
   {
     icon: Compass,
     title: 'Built around your goals, not our products',
-    body: 'We start with what you’re trying to achieve: regular income, capital preservation, tax efficiency, wealth building. Then we recommend instruments that fit. No one-size-fits-all push, no product of the month.',
+    body: 'We start with what you’re trying to achieve: regular income, capital preservation, tax efficiency, wealth building. Then we share information on instruments that may fit. No one-size-fits-all push, no product of the month.',
   },
   {
     icon: PhoneCall,
@@ -132,17 +132,18 @@ export default async function HomePage() {
             <div>
               <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-primary/20 bg-primary/[0.06] px-3 py-1.5 text-[0.7rem] font-medium text-primary sm:rounded-full sm:text-xs">
                 <Sparkles className="h-3.5 w-3.5 flex-none" />
-                <span>Authorised Person · SMC Global · Prudent Corporate</span>
+                <span>Referral Partner · SMC Global · Prudent Corporate</span>
               </span>
               <h1 className="mt-5 font-fraunces text-[2rem] font-semibold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl xl:text-[4.5rem]">
-                Curated bonds & mutual funds.{' '}
+                Listed bonds & mutual funds.{' '}
                 <span className="text-primary">Information you can act on.</span>
               </h1>
               <p className="mt-5 max-w-2xl text-base leading-[1.6] text-muted sm:mt-6 sm:text-lg lg:text-xl">
-                Browse a curated catalog of listed bonds and mutual funds.
-                Share your goal, and a senior advisor handles pricing,
-                paperwork, and execution end-to-end — so you get the right
-                fit, not the loudest pitch.
+                Browse a catalog of listed bonds and mutual funds. Share your
+                goal, and a senior team member shares the relevant information
+                and connects you to the principal broker for pricing,
+                paperwork, and execution — so you get the facts, not the
+                loudest pitch.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button href="/enquire" size="lg" className="w-full sm:w-auto">
@@ -163,7 +164,7 @@ export default async function HomePage() {
                     href="/insights"
                     className="text-sm font-medium text-muted underline-offset-4 hover:text-primary hover:underline"
                   >
-                    Read our research →
+                    Read our insights →
                   </Link>
                 </div>
               ) : null}
@@ -306,40 +307,6 @@ export default async function HomePage() {
                     <text x="336" y="115" className="fill-muted text-[8px]" textAnchor="end">5y</text>
                   </g>
 
-                  {/* CTA row at bottom */}
-                  <rect
-                    x="32"
-                    y="400"
-                    width="200"
-                    height="34"
-                    rx="8"
-                    className="fill-primary"
-                  />
-                  <text
-                    x="132"
-                    y="421"
-                    className="fill-white text-[12px] font-semibold"
-                    textAnchor="middle"
-                  >
-                    Enquire Now
-                  </text>
-                  <rect
-                    x="244"
-                    y="400"
-                    width="124"
-                    height="34"
-                    rx="8"
-                    className="fill-background stroke-border"
-                    strokeWidth="1"
-                  />
-                  <text
-                    x="306"
-                    y="421"
-                    className="fill-foreground text-[12px] font-medium"
-                    textAnchor="middle"
-                  >
-                    Compare
-                  </text>
                 </svg>
                 {/* Caption */}
                 <p className="mt-4 text-center text-xs italic text-muted">
@@ -588,7 +555,7 @@ export default async function HomePage() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="max-w-2xl">
                 <h2 className="text-3xl font-semibold sm:text-4xl">
-                  From our research desk
+                  From our insights desk
                 </h2>
                 <p className="mt-3 text-muted">
                   Plain-language explainers on the products we list, the rules
@@ -631,9 +598,9 @@ export default async function HomePage() {
                 Have a specific bond in mind?
               </h2>
               <p className="mt-3 text-sm text-white/80 sm:text-base">
-                Tell us the ISIN or share your goals — we&rsquo;ll send you a
-                curated shortlist with the YTM, credit rating, and next
-                coupon date.
+                Tell us the ISIN or share your goals — we&rsquo;ll share the
+                relevant listings with their indicative YTM, credit rating,
+                and next coupon date.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <Button
@@ -650,7 +617,7 @@ export default async function HomePage() {
                     size="lg"
                     className="w-full border-white/40 bg-transparent text-white hover:bg-white/10 sm:w-auto"
                   >
-                    Read our research
+                    Read our insights
                   </Button>
                 ) : null}
               </div>

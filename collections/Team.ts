@@ -76,7 +76,7 @@ export const Team: CollectionConfig = {
     defaultColumns: ['name', 'designation', 'isPrimaryContact', 'sortOrder'],
     listSearchableFields: ['name', 'designation'],
     description:
-      'Team page entries and the "Authorised Partner" disclosure shown on bond/MF detail pages.',
+      'Team page entries and the "referral partner" disclosure shown on bond/MF detail pages.',
   },
   hooks: {
     beforeChange: [ensureSinglePrimaryContact],
@@ -102,7 +102,7 @@ export const Team: CollectionConfig = {
       required: true,
       admin: {
         description:
-          "e.g. 'Authorised Partner', 'Chartered Portfolio Manager'. Only use designations the person actually holds.",
+          "e.g. 'Referral Partner', 'Chartered Portfolio Manager'. Only use designations the person actually holds.",
       },
     },
     {

@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Other Products | Satyakii Finadvisors',
   description:
-    'Fixed deposits, Pre-IPO equity, insurance, loans and estate planning — curated for your portfolio.',
+    'Fixed deposits, Pre-IPO equity, insurance, loans and estate planning — available through our partner providers.',
 }
 
 const parseCsv = (v: string | undefined): string[] =>
@@ -70,7 +70,7 @@ export default async function ProductsListingPage({ searchParams }: Props) {
           </nav>
           <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Other Products</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            FDs, Pre-IPO equity, insurance, loans, and estate planning — curated through partner providers.
+            FDs, Pre-IPO equity, insurance, loans, and estate planning — available through partner providers.
           </p>
         </Container>
       </Section>

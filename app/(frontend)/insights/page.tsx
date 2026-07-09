@@ -85,7 +85,7 @@ export default async function InsightsListingPage({ searchParams }: Props) {
           <p className="mt-3 text-muted">
             Plain-language explainers on listed bonds, mutual funds, tax
             treatment, and regulatory updates. All numbers shown are indicative
-            and sourced from public filings or our research desk.
+            and sourced from public filings or our insights desk.
           </p>
         </header>
 
