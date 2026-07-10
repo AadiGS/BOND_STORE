@@ -30,7 +30,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Satyakii Finadvisors LLP — Listed Bonds & Mutual Funds',
   description:
-    'Independent advisory for listed bonds, mutual funds, and fixed-income solutions. Referral partner for SMC Global and Prudent Corporate. Information-first, indicative pricing, enquiry-only.',
+    'Independent advisory for listed bonds, mutual funds, and fixed-income solutions. Registered sub-broker of Prudent Corporate; referral partner for SMC Global and Kedia Capital. Information-first, indicative pricing, enquiry-only.',
 }
 
 // Compact trust-strip stats. Indicative — sourced from internal CRM
@@ -78,7 +78,7 @@ const VALUE_PROPS = [
   {
     icon: Network,
     title: 'Two principal brokers, broader access',
-    body: 'We work as a referral partner for both SMC Global Securities and Prudent Corporate Advisory Services. Most advisors are tied to one. We can show you opportunities and product lines across two regulated platforms, helping you compare honestly.',
+    body: 'We work as a registered sub-broker of Prudent Corporate Advisory Services and a referral partner for SMC Global Securities and Kedia Capital. Most advisors are tied to one. We can show you opportunities and product lines across multiple regulated platforms, helping you compare honestly.',
   },
   {
     icon: Compass,
@@ -132,7 +132,7 @@ export default async function HomePage() {
             <div>
               <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-primary/20 bg-primary/[0.06] px-3 py-1.5 text-[0.7rem] font-medium text-primary sm:rounded-full sm:text-xs">
                 <Sparkles className="h-3.5 w-3.5 flex-none" />
-                <span>Referral Partner · SMC Global · Prudent Corporate</span>
+                <span>Sub-broker of Prudent · Referral for SMC &amp; Kedia</span>
               </span>
               <h1 className="mt-5 font-fraunces text-[2rem] font-semibold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl xl:text-[4.5rem]">
                 Listed bonds & mutual funds.{' '}

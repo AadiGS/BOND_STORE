@@ -1,16 +1,16 @@
 import Link from 'next/link'
 
+type Principal = {
+  enabled?: boolean
+  legalName?: string
+  sebiRegistrationNumber?: string
+  relationship?: string
+}
+
 type Compliance = Record<string, unknown> & {
-  smcGlobal?: {
-    enabled?: boolean
-    legalName?: string
-    sebiRegistrationNumber?: string
-  }
-  prudentCorporate?: {
-    enabled?: boolean
-    legalName?: string
-    sebiRegistrationNumber?: string
-  }
+  smcGlobal?: Principal
+  prudentCorporate?: Principal
+  kediaCapital?: Principal
   apCodes?: Array<{
     principal?: string
     exchange?: string
@@ -62,6 +62,33 @@ const Field = ({
   )
 }
 
+type PrincipalRow = { name: string; reg: string; relationship: string }
+
+const PrincipalList = ({
+  heading,
+  items,
+  headingClass,
+}: {
+  heading: string
+  items: PrincipalRow[]
+  headingClass: string
+}) =>
+  items.length > 0 ? (
+    <div className="space-y-2">
+      <h4 className={headingClass}>{heading}</h4>
+      <ul className="space-y-1.5">
+        {items.map((p) => (
+          <li key={p.name} className="text-xs leading-relaxed">
+            <div className="font-medium text-foreground">{p.name}</div>
+            {p.reg ? (
+              <div className="text-muted">SEBI Reg. {p.reg}</div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null
+
 type Props = {
   compliance: Compliance | null | undefined
   variant?: 'footer' | 'legal'
@@ -71,19 +98,19 @@ export function CompliancePostscript({ compliance, variant = 'footer' }: Props) 
   if (!compliance) return null
   const c = compliance
 
-  const principals: Array<{ name: string; reg: string }> = []
-  if (c.smcGlobal?.enabled !== false && c.smcGlobal?.legalName) {
-    principals.push({
-      name: c.smcGlobal.legalName,
-      reg: c.smcGlobal.sebiRegistrationNumber ?? '',
-    })
-  }
-  if (c.prudentCorporate?.enabled !== false && c.prudentCorporate?.legalName) {
-    principals.push({
-      name: c.prudentCorporate.legalName,
-      reg: c.prudentCorporate.sebiRegistrationNumber ?? '',
-    })
-  }
+  const toPrincipal = (g?: Principal): PrincipalRow | null =>
+    g && g.enabled !== false && g.legalName
+      ? {
+          name: g.legalName,
+          reg: g.sebiRegistrationNumber ?? '',
+          relationship: g.relationship ?? 'referral',
+        }
+      : null
+  const allPrincipals = [c.smcGlobal, c.prudentCorporate, c.kediaCapital]
+    .map(toPrincipal)
+    .filter((p): p is PrincipalRow => Boolean(p))
+  const subBrokers = allPrincipals.filter((p) => p.relationship === 'sub_broker')
+  const referrals = allPrincipals.filter((p) => p.relationship !== 'sub_broker')
 
   const apRows = (c.apCodes ?? []).filter(
     (r) => r.principal && r.exchange && r.code,
@@ -114,19 +141,18 @@ export function CompliancePostscript({ compliance, variant = 'footer' }: Props) 
        * always sits at the far right even when the middle Registrations
        * column is empty. */}
       <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
-        {principals.length > 0 ? (
-          <div className="space-y-2 lg:col-start-1">
-            <h4 className={headingClass}>Referral partner for</h4>
-            <ul className="space-y-1.5">
-              {principals.map((p) => (
-                <li key={p.name} className="text-xs leading-relaxed">
-                  <div className="font-medium text-foreground">{p.name}</div>
-                  {p.reg ? (
-                    <div className="text-muted">SEBI Reg. {p.reg}</div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+        {allPrincipals.length > 0 ? (
+          <div className="space-y-6 lg:col-start-1">
+            <PrincipalList
+              heading="Registered sub-broker of"
+              items={subBrokers}
+              headingClass={headingClass}
+            />
+            <PrincipalList
+              heading="Referral partner for"
+              items={referrals}
+              headingClass={headingClass}
+            />
           </div>
         ) : null}
 

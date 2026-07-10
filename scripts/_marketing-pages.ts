@@ -302,7 +302,7 @@ const mfLayout: Block[] = [
         },
         {
           type: 'p',
-          text: 'As a referral partner for both SMC Global Securities and Prudent Corporate Advisory Services, we have access to multiple AMC product lineups including Direct Plans where available, so we can suggest fits without being captive to a single distributor’s shelf.',
+          text: 'As a registered sub-broker of Prudent Corporate Advisory Services and a referral partner for SMC Global Securities and Kedia Capital, we have access to multiple AMC product lineups including Direct Plans where available, so we can suggest fits without being captive to a single distributor’s shelf.',
         },
       ]),
     },
@@ -620,7 +620,7 @@ const opLayout: Block[] = [
         },
         {
           type: 'p',
-          text: 'As a referral partner for both SMC Global Securities and Prudent Corporate Advisory Services, and with IRDAI-registered insurance partners, our access to product lineups is broader than the typical single-channel distributor.',
+          text: 'As a registered sub-broker of Prudent Corporate Advisory Services and a referral partner for SMC Global Securities and Kedia Capital, and with IRDAI-registered insurance partners, our access to product lineups is broader than the typical single-channel distributor.',
         },
       ]),
     },
@@ -654,7 +654,7 @@ const opLayout: Block[] = [
       },
       {
         type: 'p',
-        text: 'We are not a registered Investment Advisor under SEBI. We operate as a referral partner for SMC Global Securities Limited and Prudent Corporate Advisory Services Limited. For insurance, we transact through IRDAI-registered partners.',
+        text: 'We are not a registered Investment Advisor under SEBI. We operate as a registered sub-broker of Prudent Corporate Advisory Services Limited and a referral partner for SMC Global Securities Limited and Kedia Capital Services Private Limited. For insurance, we transact through IRDAI-registered partners.',
       },
       {
         type: 'p',

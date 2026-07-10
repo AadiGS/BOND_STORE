@@ -237,7 +237,7 @@ const DIFFERENTIATORS: Array<{
   {
     icon: Network,
     title: 'Two principal brokers, broader access',
-    body: 'As a referral partner for SMC Global and Prudent Corporate, we work across multiple AMC channels — including Direct Plans where appropriate for the client.',
+    body: 'As a registered sub-broker of Prudent Corporate and a referral partner for SMC Global and Kedia Capital, we work across multiple AMC channels — including Direct Plans where appropriate for the client.',
   },
   {
     icon: Compass,

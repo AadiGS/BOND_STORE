@@ -23,7 +23,7 @@ export const organizationJsonLd = (
     name: 'Satyakii Finadvisors LLP',
     url: siteUrl,
     description:
-      'Independent advisory for listed bonds, mutual funds, and fixed-income solutions. Referral partner for SMC Global and Prudent Corporate.',
+      'Independent advisory for listed bonds, mutual funds, and fixed-income solutions. Registered sub-broker of Prudent Corporate; referral partner for SMC Global and Kedia Capital.',
     address: c.registeredAddress ?? undefined,
     contactPoint: grievance?.email
       ? {

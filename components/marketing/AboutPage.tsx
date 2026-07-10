@@ -302,8 +302,8 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
               families.
             </CredentialItem>
             <CredentialItem label="Regulatory standing">
-              Referral partner for SMC Global Securities and Prudent Corporate
-              Advisory Services.
+              Registered sub-broker of Prudent Corporate Advisory Services;
+              referral partner for SMC Global Securities and Kedia Capital.
             </CredentialItem>
           </div>
         </div>
@@ -368,8 +368,9 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
           </SectionHeading>
           <p className="mt-6 text-base leading-[1.85] text-foreground/80 sm:text-lg">
             Satyakii Finadvisors LLP is constituted as an LLP under Indian law.
-            The practice operates as a referral partner for SMC Global
-            Securities Ltd and Prudent Corporate Advisory Services Ltd, both
+            The practice operates as a registered sub-broker of Prudent
+            Corporate Advisory Services Ltd, and a referral partner for SMC
+            Global Securities Ltd and Kedia Capital Services Pvt Ltd, all
             SEBI registered. We are not a registered Investment Adviser under
             SEBI; our role is to introduce clients to these principal brokers. All compensation comes from the principal brokers based
             on transactions you choose to make. We disclose compensation in

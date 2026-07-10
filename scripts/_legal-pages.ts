@@ -52,7 +52,7 @@ const privacyNodes: LegalNode[] = [
   { type: 'h2', text: 'Identity of the Data Fiduciary' },
   {
     type: 'p',
-    text: 'For the purposes of the DPDP Act, the Data Fiduciary in respect of personal data collected through this website is Satyakii Finadvisors LLP, a limited liability partnership incorporated in India, having LLP Registration Number {{compliance.llpRegistrationNumber}}. Satyakii operates as a referral partner for {{compliance.smcGlobal.legalName}} (SEBI Registration: {{compliance.smcGlobal.sebiRegistrationNumber}}) and {{compliance.prudentCorporate.legalName}} (SEBI Registration: {{compliance.prudentCorporate.sebiRegistrationNumber}}).',
+    text: 'For the purposes of the DPDP Act, the Data Fiduciary in respect of personal data collected through this website is Satyakii Finadvisors LLP, a limited liability partnership incorporated in India, having LLP Registration Number {{compliance.llpRegistrationNumber}}. Satyakii operates as a registered sub-broker of {{compliance.prudentCorporate.legalName}} (SEBI Registration: {{compliance.prudentCorporate.sebiRegistrationNumber}}), and as a referral partner for {{compliance.smcGlobal.legalName}} (SEBI Registration: {{compliance.smcGlobal.sebiRegistrationNumber}}) and {{compliance.kediaCapital.legalName}} (SEBI Registration: {{compliance.kediaCapital.sebiRegistrationNumber}}).',
   },
   {
     type: 'p',
@@ -98,7 +98,7 @@ const privacyNodes: LegalNode[] = [
   { type: 'h3', text: 'Compliance and record-keeping' },
   {
     type: 'p',
-    text: 'We retain certain information to comply with our recordkeeping obligations as a referral partner and to evidence consent and lawful basis of processing under the DPDP Act.',
+    text: 'We retain certain information to comply with our recordkeeping obligations as a registered sub-broker and referral partner and to evidence consent and lawful basis of processing under the DPDP Act.',
   },
   { type: 'h3', text: 'Website operation and security' },
   {
@@ -122,7 +122,7 @@ const privacyNodes: LegalNode[] = [
   },
   {
     type: 'p',
-    text: 'Legitimate use — for processing required to fulfil services that you have specifically requested (such as responding to your enquiry), to comply with our legal and regulatory obligations as a referral partner, and to respond to medical or other emergencies if applicable.',
+    text: 'Legitimate use — for processing required to fulfil services that you have specifically requested (such as responding to your enquiry), to comply with our legal and regulatory obligations as a registered sub-broker and referral partner, and to respond to medical or other emergencies if applicable.',
   },
 
   { type: 'h2', text: 'Categories of Recipients' },
@@ -132,7 +132,7 @@ const privacyNodes: LegalNode[] = [
   },
   {
     type: 'p',
-    text: 'Principal brokers, namely {{compliance.smcGlobal.legalName}} and {{compliance.prudentCorporate.legalName}}, who execute transactions you initiate offline pursuant to enquiries shared through this website. These entities are SEBI-registered intermediaries and bound by their own privacy frameworks.',
+    text: 'Principal brokers, namely {{compliance.smcGlobal.legalName}}, {{compliance.prudentCorporate.legalName}}, and {{compliance.kediaCapital.legalName}}, who execute transactions you initiate offline pursuant to enquiries shared through this website. These entities are SEBI-registered intermediaries and bound by their own privacy frameworks.',
   },
   {
     type: 'p',
@@ -280,7 +280,7 @@ const termsNodes: LegalNode[] = [
   },
   {
     type: 'p',
-    text: 'Satyakii operates as a referral partner for {{compliance.smcGlobal.legalName}} (SEBI Registration: {{compliance.smcGlobal.sebiRegistrationNumber}}) and {{compliance.prudentCorporate.legalName}} (SEBI Registration: {{compliance.prudentCorporate.sebiRegistrationNumber}}). Satyakii is NOT a SEBI-registered Investment Adviser, a SEBI-registered Research Analyst, or an Online Bond Platform Provider. Nothing on this website constitutes investment advice, research, or a recommendation to buy, sell, or hold any security.',
+    text: 'Satyakii operates as a registered sub-broker of {{compliance.prudentCorporate.legalName}} (SEBI Registration: {{compliance.prudentCorporate.sebiRegistrationNumber}}), and as a referral partner for {{compliance.smcGlobal.legalName}} (SEBI Registration: {{compliance.smcGlobal.sebiRegistrationNumber}}) and {{compliance.kediaCapital.legalName}} (SEBI Registration: {{compliance.kediaCapital.sebiRegistrationNumber}}). Satyakii is NOT a SEBI-registered Investment Adviser, a SEBI-registered Research Analyst, or an Online Bond Platform Provider. Nothing on this website constitutes investment advice, research, or a recommendation to buy, sell, or hold any security.',
   },
   {
     type: 'p',
@@ -333,7 +333,7 @@ const termsNodes: LegalNode[] = [
   { type: 'h2', text: 'Conflict of Interest Disclosure' },
   {
     type: 'p',
-    text: 'You acknowledge that Satyakii, in its capacity as a referral partner for {{compliance.smcGlobal.legalName}} and {{compliance.prudentCorporate.legalName}}, may receive a referral fee or other consideration from its principal brokers for introducing clients who make an enquiry through this website. Satyakii does not itself execute, distribute, or settle any transaction, and does not hold client money or securities.',
+    text: 'You acknowledge that Satyakii, in its capacity as a registered sub-broker of {{compliance.prudentCorporate.legalName}} and a referral partner for {{compliance.smcGlobal.legalName}} and {{compliance.kediaCapital.legalName}}, may receive sub-brokerage, brokerage, referral fees, commissions, or other consideration from its principal brokers in connection with transactions or enquiries made through this website. Satyakii does not hold client money or securities; settlement of any transaction is carried out by the relevant principal broker.',
   },
   {
     type: 'p',
@@ -424,7 +424,7 @@ const disclaimerNodes: LegalNode[] = [
   { type: 'h2', text: 'Not Investment Advice' },
   {
     type: 'p',
-    text: 'Satyakii is a referral partner for {{compliance.smcGlobal.legalName}} and {{compliance.prudentCorporate.legalName}}. Satyakii is NOT a SEBI-registered Investment Adviser under the SEBI (Investment Advisers) Regulations, 2013, and is NOT a SEBI-registered Research Analyst under the SEBI (Research Analysts) Regulations, 2014. No content on this website constitutes investment advice, a recommendation, or a research report within the meaning of those regulations.',
+    text: 'Satyakii is a registered sub-broker of {{compliance.prudentCorporate.legalName}} and a referral partner for {{compliance.smcGlobal.legalName}} and {{compliance.kediaCapital.legalName}}. Satyakii is NOT a SEBI-registered Investment Adviser under the SEBI (Investment Advisers) Regulations, 2013, and is NOT a SEBI-registered Research Analyst under the SEBI (Research Analysts) Regulations, 2014. No content on this website constitutes investment advice, a recommendation, or a research report within the meaning of those regulations.',
   },
 
   { type: 'h2', text: 'Not a Registered OBPP' },
@@ -486,7 +486,7 @@ const disclaimerNodes: LegalNode[] = [
   { type: 'h2', text: 'Principal Broker Relationship and Conflict of Interest' },
   {
     type: 'p',
-    text: 'Satyakii introduces clients to {{compliance.smcGlobal.legalName}} (SEBI Registration: {{compliance.smcGlobal.sebiRegistrationNumber}}) and {{compliance.prudentCorporate.legalName}} (SEBI Registration: {{compliance.prudentCorporate.sebiRegistrationNumber}}) in its capacity as a referral partner. Satyakii does not itself execute, distribute, or settle transactions, and does not hold client money or securities. In this capacity Satyakii may earn a referral fee or other consideration for enquiries made through this website. This financial relationship may still influence which products are featured, the prominence with which they are featured, and the manner in which they are presented.',
+    text: 'Satyakii acts as a registered sub-broker of {{compliance.prudentCorporate.legalName}} (SEBI Registration: {{compliance.prudentCorporate.sebiRegistrationNumber}}) and as a referral partner for {{compliance.smcGlobal.legalName}} (SEBI Registration: {{compliance.smcGlobal.sebiRegistrationNumber}}) and {{compliance.kediaCapital.legalName}} (SEBI Registration: {{compliance.kediaCapital.sebiRegistrationNumber}}). Satyakii does not hold client money or securities; settlement is carried out by the relevant principal broker. Satyakii may earn sub-brokerage, brokerage, referral fees, or other consideration in connection with transactions or enquiries made through this website. This financial relationship may influence which products are featured, the prominence with which they are featured, and the manner in which they are presented.',
   },
   {
     type: 'p',
@@ -649,7 +649,7 @@ const grievanceNodes: LegalNode[] = [
   { type: 'h2', text: 'Grievance Officer Designation' },
   {
     type: 'p',
-    text: 'In accordance with the Digital Personal Data Protection Act, 2023, the Information Technology (Reasonable security practices and procedures and sensitive personal data or information) Rules, 2011, and applicable SEBI circulars governing referral partners, Satyakii has designated a Grievance Officer to receive and address grievances. The Grievance Officer\'s authority extends to grievances concerning data privacy, the operation of the website, the conduct of personnel, and the services facilitated through this website.',
+    text: 'In accordance with the Digital Personal Data Protection Act, 2023, the Information Technology (Reasonable security practices and procedures and sensitive personal data or information) Rules, 2011, and applicable SEBI circulars governing sub-brokers, authorised persons, and referral partners, Satyakii has designated a Grievance Officer to receive and address grievances. The Grievance Officer\'s authority extends to grievances concerning data privacy, the operation of the website, the conduct of personnel, and the services facilitated through this website.',
   },
 
   { type: 'h2', text: 'Grievance Officer Contact' },

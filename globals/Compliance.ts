@@ -24,7 +24,8 @@ export const Compliance: GlobalConfig = {
       tabs: [
         {
           label: 'Principal Brokers',
-          description: 'Principals whose products Satyakii is authorised to distribute.',
+          description:
+            'Principal brokers Satyakii works with, as a registered sub-broker (Prudent Corporate) or a referral partner (SMC Global, Kedia Capital).',
           fields: [
             {
               name: 'smcGlobal',
@@ -41,6 +42,19 @@ export const Compliance: GlobalConfig = {
                   name: 'sebiRegistrationNumber',
                   type: 'text',
                   admin: { description: 'Format: INZ000XXXXXXX' },
+                },
+                {
+                  name: 'relationship',
+                  type: 'select',
+                  defaultValue: 'referral',
+                  options: [
+                    { label: 'Registered sub-broker', value: 'sub_broker' },
+                    { label: 'Referral partner', value: 'referral' },
+                  ],
+                  admin: {
+                    description:
+                      'How Satyakii is associated with this principal. Drives the footer wording.',
+                  },
                 },
               ],
             },
@@ -59,6 +73,51 @@ export const Compliance: GlobalConfig = {
                   name: 'sebiRegistrationNumber',
                   type: 'text',
                   admin: { description: 'Format: INZ000XXXXXXX' },
+                },
+                {
+                  name: 'relationship',
+                  type: 'select',
+                  defaultValue: 'sub_broker',
+                  options: [
+                    { label: 'Registered sub-broker', value: 'sub_broker' },
+                    { label: 'Referral partner', value: 'referral' },
+                  ],
+                  admin: {
+                    description:
+                      'How Satyakii is associated with this principal. Drives the footer wording.',
+                  },
+                },
+              ],
+            },
+            {
+              name: 'kediaCapital',
+              type: 'group',
+              label: 'Kedia Capital',
+              fields: [
+                { name: 'enabled', type: 'checkbox', defaultValue: true },
+                {
+                  name: 'legalName',
+                  type: 'text',
+                  defaultValue: 'Kedia Capital Services Private Limited',
+                },
+                {
+                  name: 'sebiRegistrationNumber',
+                  type: 'text',
+                  defaultValue: 'INZ000042238',
+                  admin: { description: 'Format: INZ000XXXXXXX' },
+                },
+                {
+                  name: 'relationship',
+                  type: 'select',
+                  defaultValue: 'referral',
+                  options: [
+                    { label: 'Registered sub-broker', value: 'sub_broker' },
+                    { label: 'Referral partner', value: 'referral' },
+                  ],
+                  admin: {
+                    description:
+                      'How Satyakii is associated with this principal. Drives the footer wording.',
+                  },
                 },
               ],
             },
@@ -80,6 +139,7 @@ export const Compliance: GlobalConfig = {
                   options: [
                     { label: 'SMC Global', value: 'SMC Global' },
                     { label: 'Prudent Corporate', value: 'Prudent Corporate' },
+                    { label: 'Kedia Capital', value: 'Kedia Capital' },
                   ],
                 },
                 {

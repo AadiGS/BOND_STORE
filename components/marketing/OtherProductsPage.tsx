@@ -65,7 +65,7 @@ const DIFFERENTIATORS = [
   {
     icon: Network,
     title: 'Broader licensed access',
-    body: 'Referral partner for SMC Global and Prudent Corporate, working with IRDAI-registered insurance partners. The product lineup is wider than any single-channel distributor.',
+    body: 'Registered sub-broker of Prudent Corporate and referral partner for SMC Global and Kedia Capital, working with IRDAI-registered insurance partners. The product lineup is wider than any single-channel distributor.',
   },
   {
     icon: Compass,
@@ -787,8 +787,9 @@ export function OtherProductsPage() {
             </Callout>
             <Callout icon={Shield} title="Regulatory status">
               We are NOT a registered Investment Adviser under SEBI. We
-              operate as a referral partner for SMC Global Securities
-              Limited and Prudent Corporate Advisory Services Limited. For
+              operate as a registered sub-broker of Prudent Corporate Advisory
+              Services Limited, and a referral partner for SMC Global Securities
+              Limited and Kedia Capital Services Private Limited. For
               insurance, we transact through IRDAI-registered partners.
             </Callout>
             <Callout icon={ScrollText} title="Outside our scope">
