@@ -53,7 +53,9 @@ export async function POST(_req: Request, { params }: Params) {
       data: {
         alt: `Invoice ${filename}`,
         documentType: 'invoice',
-        relatedInvoice: id,
+        // Coerce to a number for numeric-ID collections — Payload's relationship
+        // validation rejects a string id ("1") against an integer-keyed collection.
+        relatedInvoice: /^\d+$/.test(id) ? Number(id) : id,
       },
       file: {
         data: Buffer.from(bytes),
