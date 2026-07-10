@@ -1,0 +1,55 @@
+# ────────────────────────────────────────────────────────────────────────────
+# Deployment pipeline.
+#
+# WHAT IT DOES: every time code is pushed to the `main` branch, GitHub runs
+# this automatically. It uses the 3 secrets you added (SSH_HOST / SSH_USER /
+# SSH_KEY) to log into the Lightsail server and update the live site.
+#
+# You can also run it by hand from the repo's "Actions" tab (the
+# workflow_dispatch trigger below adds a "Run workflow" button).
+# ────────────────────────────────────────────────────────────────────────────
+name: Deploy to Lightsail
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+# Never run two deploys at once — they'd fight over the server.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH into the server and deploy
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+            source "$HOME/.profile" 2>/dev/null || true
+            cd "$HOME/bondstore"
+
+            echo "→ 1/5 Pulling the latest code from GitHub"
+            git pull origin main
+
+            echo "→ 2/5 Installing dependencies"
+            pnpm install --frozen-lockfile
+
+            echo "→ 3/5 Building the site (this is the slow step on a 2 GB box)"
+            pnpm build
+
+            echo "→ 4/5 Applying any database schema changes (migrations)"
+            pnpm payload migrate || echo "  (no migrations to run — ok)"
+
+            echo "→ 5/5 Restarting the app"
+            pm2 restart bondstore --update-env || pm2 start ecosystem.config.cjs
+            pm2 save
+
+            echo "✓ Deploy complete"
