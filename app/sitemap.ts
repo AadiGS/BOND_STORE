@@ -27,6 +27,9 @@ const STATIC_ROUTES_ALWAYS: MetadataRoute.Sitemap = [
   { url: `${siteUrl}/bonds`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${siteUrl}/mutual-funds`, changeFrequency: 'daily', priority: 0.9 },
   { url: `${siteUrl}/products`, changeFrequency: 'weekly', priority: 0.7 },
+  { url: `${siteUrl}/about`, changeFrequency: 'monthly', priority: 0.8 },
+  { url: `${siteUrl}/contact`, changeFrequency: 'monthly', priority: 0.7 },
+  { url: `${siteUrl}/why-bonds`, changeFrequency: 'monthly', priority: 0.7 },
   // /pre-ipo deprecated Phase 13 — route permanent-redirects to /products.
   { url: `${siteUrl}/compare`, changeFrequency: 'monthly', priority: 0.5 },
   { url: `${siteUrl}/enquire`, changeFrequency: 'monthly', priority: 0.6 },
@@ -95,7 +98,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     'home', 'bonds', 'mutual-funds', 'products', 'pre-ipo',
     'insights', 'enquire', 'thank-you', 'unsubscribed', 'compare',
     'sandbox', 'api', 'privacy-policy', 'terms', 'disclaimers',
-    'cookie-policy', 'grievance-redressal',
+    'cookie-policy', 'grievance-redressal', 'about', 'contact', 'why-bonds',
   ])
 
   const fromDocs = (
