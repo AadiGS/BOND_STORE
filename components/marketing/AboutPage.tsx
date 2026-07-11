@@ -59,6 +59,11 @@ export type AboutCompliance = {
     legalName?: string
     sebiRegistrationNumber?: string
   }
+  kediaCapital?: {
+    enabled?: boolean
+    legalName?: string
+    sebiRegistrationNumber?: string
+  }
 }
 
 type AboutPageProps = {
@@ -177,6 +182,7 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
 
   const smcReg = compliance.smcGlobal?.sebiRegistrationNumber
   const prudentReg = compliance.prudentCorporate?.sebiRegistrationNumber
+  const kediaReg = compliance.kediaCapital?.sebiRegistrationNumber
 
   return (
     <>
@@ -411,6 +417,12 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
                 }`}
                 value={prudentReg}
               />
+              <RegIdRow
+                label={`SEBI — ${
+                  compliance.kediaCapital?.legalName ?? 'Kedia Capital'
+                }`}
+                value={kediaReg}
+              />
               <RegIdRow label="AMFI ARN" value={compliance.amfiArn} />
               <RegIdRow
                 label="IRDAI"
@@ -420,6 +432,7 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
             {!compliance.llpRegistrationNumber &&
             !smcReg &&
             !prudentReg &&
+            !kediaReg &&
             !compliance.amfiArn ? (
               <p className="text-sm italic text-muted">
                 Registration numbers are configured in{' '}
