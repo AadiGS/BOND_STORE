@@ -35,6 +35,11 @@ type Compliance = Record<string, unknown> & {
     legalName?: string
     sebiRegistrationNumber?: string
   }
+  kediaCapital?: {
+    enabled?: boolean
+    legalName?: string
+    sebiRegistrationNumber?: string
+  }
   llpRegistrationNumber?: string
   amfiArn?: string
   irdaiRegistrationNumber?: string
@@ -92,6 +97,15 @@ export function LeadAcknowledgementEmail({
     principals.push({
       name: compliance.prudentCorporate.legalName,
       reg: compliance.prudentCorporate.sebiRegistrationNumber,
+    })
+  }
+  if (
+    compliance.kediaCapital?.enabled !== false &&
+    compliance.kediaCapital?.legalName
+  ) {
+    principals.push({
+      name: compliance.kediaCapital.legalName,
+      reg: compliance.kediaCapital.sebiRegistrationNumber,
     })
   }
 
