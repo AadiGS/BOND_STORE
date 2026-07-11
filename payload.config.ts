@@ -66,6 +66,10 @@ export default buildConfig({
       ],
     },
     components: {
+      graphics: {
+        Logo: '@/components/admin/BrandLogo#default',
+        Icon: '@/components/admin/BrandIcon#default',
+      },
       beforeNavLinks: [
         '@/components/admin/MaturityTrackerNavLink#default',
       ],
