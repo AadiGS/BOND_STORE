@@ -48,9 +48,9 @@ export default async function MaturityTracker({ searchParams }: Props) {
     <div
       style={{
         padding: '24px 32px',
-        background: '#fff',
+        background: 'var(--theme-bg)',
+        color: 'var(--theme-elevation-800)',
         minHeight: '100vh',
-        fontFamily: 'system-ui, sans-serif',
       }}
     >
       <header style={{ marginBottom: 16 }}>
@@ -59,33 +59,42 @@ export default async function MaturityTracker({ searchParams }: Props) {
             fontSize: 11,
             textTransform: 'uppercase',
             letterSpacing: 1.5,
-            color: '#0e2a5c',
+            color: 'var(--theme-success-500)',
             margin: 0,
             fontWeight: 700,
           }}
         >
           CRM · Retention
         </p>
-        <h1 style={{ fontSize: 26, margin: '4px 0 6px', color: '#0e2a5c' }}>
+        <h1
+          style={{
+            fontSize: 26,
+            margin: '4px 0 6px',
+            color: 'var(--theme-elevation-1000)',
+          }}
+        >
           Bond Maturity Tracker
         </h1>
-        <p style={{ fontSize: 13, color: '#666', margin: 0 }}>
+        <p
+          style={{
+            fontSize: 13,
+            color: 'var(--theme-elevation-500)',
+            margin: 0,
+          }}
+        >
           Bonds reaching maturity inside the chosen window, with customers
           holding paper in each. Use this to plan renewal conversations
           before payouts hit.
         </p>
       </header>
 
-      <MaturityTrackerControls
-        months={filters.months}
-        sort={filters.sort}
-      />
+      <MaturityTrackerControls months={filters.months} sort={filters.sort} />
 
       <div
         style={{
           marginTop: 16,
           fontSize: 13,
-          color: '#666',
+          color: 'var(--theme-elevation-500)',
         }}
       >
         Showing <strong>{rows.length}</strong> bond
@@ -100,18 +109,20 @@ export default async function MaturityTracker({ searchParams }: Props) {
             marginTop: 16,
             padding: 24,
             textAlign: 'center',
-            border: '1px dashed #ccd',
+            border: '1px dashed var(--theme-elevation-150)',
             borderRadius: 8,
-            color: '#888',
+            color: 'var(--theme-elevation-450)',
+            background: 'var(--theme-elevation-50)',
           }}
         >
-          No bonds match this window.
+          No bonds mature in this window. All current bonds mature further out —
+          widen the window above, or check back as maturities approach.
         </div>
       ) : (
         <div
           style={{
             marginTop: 16,
-            border: '1px solid #e2e4ea',
+            border: '1px solid var(--theme-elevation-150)',
             borderRadius: 10,
             overflow: 'hidden',
           }}
@@ -123,7 +134,7 @@ export default async function MaturityTracker({ searchParams }: Props) {
               fontSize: 13,
             }}
           >
-            <thead style={{ background: '#fafbfd' }}>
+            <thead style={{ background: 'var(--theme-elevation-50)' }}>
               <tr>
                 {[
                   'Bond',
@@ -141,11 +152,11 @@ export default async function MaturityTracker({ searchParams }: Props) {
                       textAlign: 'left',
                       padding: '10px 12px',
                       fontWeight: 600,
-                      color: '#555',
+                      color: 'var(--theme-elevation-600)',
                       fontSize: 11,
                       textTransform: 'uppercase',
                       letterSpacing: 0.6,
-                      borderBottom: '1px solid #e2e4ea',
+                      borderBottom: '1px solid var(--theme-elevation-150)',
                     }}
                   >
                     {h}
@@ -160,7 +171,7 @@ export default async function MaturityTracker({ searchParams }: Props) {
                     <a
                       href={`/admin/collections/bonds/${r.bondId}`}
                       style={{
-                        color: '#0e2a5c',
+                        color: 'var(--theme-text)',
                         fontWeight: 600,
                         textDecoration: 'underline',
                       }}
@@ -173,7 +184,7 @@ export default async function MaturityTracker({ searchParams }: Props) {
                           style={{
                             cursor: 'pointer',
                             fontSize: 11,
-                            color: '#666',
+                            color: 'var(--theme-elevation-500)',
                           }}
                         >
                           {r.holders.length} holder
@@ -184,14 +195,14 @@ export default async function MaturityTracker({ searchParams }: Props) {
                             margin: '6px 0 0 14px',
                             padding: 0,
                             fontSize: 12,
-                            color: '#444',
+                            color: 'var(--theme-elevation-600)',
                           }}
                         >
                           {r.holders.map((h) => (
                             <li key={String(h.customerId)}>
                               <a
                                 href={`/admin/collections/customers/${h.customerId}`}
-                                style={{ color: '#0e2a5c' }}
+                                style={{ color: 'var(--theme-text)' }}
                               >
                                 {h.customerName}
                               </a>{' '}
@@ -227,11 +238,14 @@ export default async function MaturityTracker({ searchParams }: Props) {
 
 const cellStyle: React.CSSProperties = {
   padding: '10px 12px',
-  borderBottom: '1px solid #f0f1f5',
+  borderBottom: '1px solid var(--theme-elevation-100)',
   verticalAlign: 'top',
+  color: 'var(--theme-elevation-800)',
 }
 
 const DaysPill = ({ days }: { days: number }) => {
+  // Fixed pastel badges — self-contained, so they read fine on both the
+  // light and dark admin themes (the pill provides its own background).
   const tone =
     days <= 30
       ? { bg: '#fde4e4', fg: '#a01818' }
