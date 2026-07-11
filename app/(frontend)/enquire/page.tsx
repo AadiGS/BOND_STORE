@@ -4,7 +4,6 @@ import { CheckCircle2, Clock, Phone, ShieldCheck } from 'lucide-react'
 import { EnquiryForm } from '@/components/lead/EnquiryForm'
 import { Container } from '@/components/shared/Container'
 import { Section } from '@/components/shared/Section'
-import { getCompliance } from '@/lib/bonds-query'
 import { getConsentLabels, resolveEnquiryProduct } from '@/lib/enquiry-labels'
 import { getPayloadClient } from '@/lib/payload'
 
@@ -34,16 +33,14 @@ export default async function EnquirePage({ searchParams }: Props) {
   const slug = typeof sp.product === 'string' ? sp.product : undefined
   const type = typeof sp.type === 'string' ? sp.type : undefined
 
-  const [consentLabels, product, brand, compliance] = await Promise.all([
+  const [consentLabels, product, brand] = await Promise.all([
     getConsentLabels(),
     resolveEnquiryProduct(type, slug),
     getBrand(),
-    getCompliance(),
   ])
 
-  const timeline =
-    (compliance as { grievanceOfficer?: { responseTimelineDays?: number } } | null)
-      ?.grievanceOfficer?.responseTimelineDays ?? null
+  // Enquiry contact SLA — fixed at 2 working days (see Leads.ts).
+  const timeline: number = 2
 
   return (
     <>

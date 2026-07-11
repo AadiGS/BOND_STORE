@@ -5,7 +5,6 @@ import { CheckCircle2, MessageCircle, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Container } from '@/components/shared/Container'
 import { Section } from '@/components/shared/Section'
-import { getCompliance } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
 
 export const metadata: Metadata = {
@@ -81,16 +80,14 @@ export default async function ThankYouPage({ searchParams }: Props) {
   const sp = await searchParams
   const leadId = typeof sp.leadId === 'string' ? sp.leadId : undefined
 
-  const [brand, compliance, lead, copy] = await Promise.all([
+  const [brand, lead, copy] = await Promise.all([
     getBrand(),
-    getCompliance(),
     getLeadContext(leadId),
     getThankYouCopy(),
   ])
 
-  const timeline =
-    (compliance as { grievanceOfficer?: { responseTimelineDays?: number } } | null)
-      ?.grievanceOfficer?.responseTimelineDays ?? 2
+  // Enquiry contact SLA — fixed at 2 working days (see Leads.ts).
+  const timeline = 2
 
   const phone = brand?.contactPhone as string | undefined
   const whatsapp = brand?.whatsappNumber as string | undefined

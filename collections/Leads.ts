@@ -212,10 +212,10 @@ const afterChangeLead: CollectionAfterChangeHook = async ({
       snapshot.displayName ||
       snapshot.title ||
       (d.sourceProductType === 'general' ? 'General enquiry' : 'your enquiry')
-    const responseTimelineDays =
-      (compliance as {
-        grievanceOfficer?: { responseTimelineDays?: number }
-      } | null)?.grievanceOfficer?.responseTimelineDays ?? 2
+    // Enquiry contact SLA — fixed at 2 working days. Deliberately separate from
+    // the grievance resolution timeline (compliance.grievanceOfficer), which is
+    // a distinct legal commitment and should not be forced to 2.
+    const responseTimelineDays = 2
 
     const vars = {
       productName,

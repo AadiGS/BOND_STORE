@@ -75,7 +75,7 @@ export function LeadAcknowledgementEmail({
     lead.sourceProductSnapshot?.displayName ||
     lead.sourceProductSnapshot?.title ||
     'your enquiry'
-  const timeline = compliance.grievanceOfficer?.responseTimelineDays ?? 2
+  const timeline = 2
   const grievance = compliance.grievanceOfficer ?? {}
   const opening =
     openingLine ||
@@ -84,12 +84,6 @@ export function LeadAcknowledgementEmail({
     }.`
 
   const principals: Array<{ name: string; reg?: string }> = []
-  if (compliance.smcGlobal?.enabled !== false && compliance.smcGlobal?.legalName) {
-    principals.push({
-      name: compliance.smcGlobal.legalName,
-      reg: compliance.smcGlobal.sebiRegistrationNumber,
-    })
-  }
   if (
     compliance.prudentCorporate?.enabled !== false &&
     compliance.prudentCorporate?.legalName
