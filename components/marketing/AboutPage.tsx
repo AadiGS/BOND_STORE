@@ -164,6 +164,13 @@ function NumberedDont({
 export function AboutPage({ brand, compliance }: AboutPageProps) {
   const waDigits = (brand.whatsappNumber ?? '').replace(/[^\d]/g, '')
   const waHref = waDigits ? `https://wa.me/${waDigits}` : undefined
+  // "Talk to Saaransh" opens WhatsApp with a prefilled message; falls back to
+  // the enquiry form if no WhatsApp number is configured.
+  const talkToSaaranshHref = waHref
+    ? `${waHref}?text=${encodeURIComponent(
+        'Hi Saaransh, I would like to talk about fixed-income investments.',
+      )}`
+    : '/enquire?type=general'
   const telHref = brand.contactPhone
     ? `tel:${brand.contactPhone.replace(/[^+\d]/g, '')}`
     : undefined
@@ -216,7 +223,8 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
             <div className="mt-8 h-px w-24 bg-foreground/15" />
             <div className="mt-8">
               <Button
-                href="/enquire?type=general"
+                href={talkToSaaranshHref}
+                newTab={Boolean(waHref)}
                 size="lg"
                 className="gap-2"
               >
