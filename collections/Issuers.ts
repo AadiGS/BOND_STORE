@@ -1,5 +1,6 @@
 import type {
   CollectionAfterChangeHook,
+  CollectionBeforeDeleteHook,
   CollectionBeforeValidateHook,
   CollectionConfig,
   FieldHook,
@@ -135,6 +136,46 @@ const propagateNameToBondCache: CollectionAfterChangeHook = async ({
   return doc
 }
 
+/**
+ * Prevent deletion when bonds or other issuers still reference this issuer.
+ * Without this guard Postgres throws a FK-constraint error that Payload
+ * surfaces as the unhelpful "An unknown error has occurred" toast.
+ */
+const blockDeleteWhenReferenced: CollectionBeforeDeleteHook = async ({
+  id,
+  req,
+}) => {
+  // Check for bonds that reference this issuer
+  const bonds = await req.payload.find({
+    collection: 'bonds',
+    where: { issuer: { equals: id } },
+    limit: 0, // we only need totalDocs
+    depth: 0,
+  })
+
+  if (bonds.totalDocs > 0) {
+    throw new Error(
+      `Cannot delete this issuer — ${bonds.totalDocs} bond${bonds.totalDocs === 1 ? '' : 's'} still reference${bonds.totalDocs === 1 ? 's' : ''} it. ` +
+      'Re-assign or delete those bonds first.',
+    )
+  }
+
+  // Check for other issuers that reference this one via groupCompany
+  const children = await req.payload.find({
+    collection: 'issuers',
+    where: { groupCompany: { equals: id } },
+    limit: 0,
+    depth: 0,
+  })
+
+  if (children.totalDocs > 0) {
+    throw new Error(
+      `Cannot delete this issuer — ${children.totalDocs} other issuer${children.totalDocs === 1 ? '' : 's'} reference${children.totalDocs === 1 ? 's' : ''} it as a group company. ` +
+      'Remove those references first.',
+    )
+  }
+}
+
 const issuerTypeOptions = [
   { label: 'Corporate', value: 'corporate' },
   { label: 'PSU', value: 'psu' },
@@ -165,6 +206,7 @@ export const Issuers: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [generateIssuerSEO],
+    beforeDelete: [blockDeleteWhenReferenced],
     afterChange: [propagateNameToBondCache, audit.afterChange],
     afterDelete: [audit.afterDelete],
   },
