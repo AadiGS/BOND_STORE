@@ -48,7 +48,7 @@ If Turnstile env vars are missing, the lead form skips captcha verification (dev
 
 | Var | Notes |
 |---|---|
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 measurement ID. If unset, GA4 loader is no-op. |
+| `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | Google Analytics 4 measurement ID (format `G-XXXXXXX`). If unset, GA4 loader is no-op. Client-side only — baked into the bundle at build time, so a redeploy is required after changing it. |
 | `LOG_LEVEL` | `info` / `warn` / `error` / `debug`. Default `info`. |
 | `UNSUBSCRIBE_TOKEN_SECRET` | HMAC secret for unsubscribe link signing. Defaults to `PAYLOAD_SECRET` if unset. |
 

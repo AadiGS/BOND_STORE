@@ -2,11 +2,11 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2 } from 'lucide-react'
 
-import { useCookieConsent } from '@/components/cookie/cookie-consent-context'
 import { Button } from '@/components/ui/button'
+import { trackEvent } from '@/lib/analytics'
 
 import { TurnstileWidget } from './TurnstileWidget'
 
@@ -64,7 +64,6 @@ export function EnquiryForm({
   onContinue,
 }: EnquiryFormProps) {
   const router = useRouter()
-  const { choice } = useCookieConsent()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -111,6 +110,20 @@ export function EnquiryForm({
   const fieldError = (field: string) =>
     errors.find((e) => e.field === field)?.message
 
+  // Fires once per mount, on the first field the visitor touches. Combined
+  // with the enquire_click event on the CTA that opened this form, this lets
+  // GA4 report the "clicked Enquire but never started filling it in" and
+  // "started filling it in but never submitted" drop-off stages.
+  const formStarted = useRef(false)
+  const trackFormStart = () => {
+    if (formStarted.current) return
+    formStarted.current = true
+    trackEvent('form_start', {
+      product_type: defaultProductType,
+      product_slug: defaultProductSlug ?? null,
+    })
+  }
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setErrors([])
@@ -118,6 +131,10 @@ export function EnquiryForm({
       setErrors([
         { field: 'turnstileToken', message: 'Please complete the captcha.' },
       ])
+      trackEvent('form_submit_error', {
+        product_type: defaultProductType,
+        reason: 'captcha_missing',
+      })
       return
     }
     setSubmitting(true)
@@ -154,19 +171,23 @@ export function EnquiryForm({
         setErrors('errors' in json && Array.isArray(json.errors) ? json.errors : [
           { field: '_root', message: 'Submission failed. Please try again.' },
         ])
+        trackEvent('form_submit_error', {
+          product_type: defaultProductType,
+          reason: 'validation',
+        })
         return
       }
       setSuccess({ leadId: json.leadId })
-
-      if (choice?.analytics && typeof window !== 'undefined') {
-        const w = window as unknown as { gtag?: (...args: unknown[]) => void }
-        w.gtag?.('event', 'generate_lead', {
-          product_type: defaultProductType,
-          product_slug: defaultProductSlug ?? null,
-        })
-      }
+      trackEvent('generate_lead', {
+        product_type: defaultProductType,
+        product_slug: defaultProductSlug ?? null,
+      })
     } catch {
       setErrors([{ field: '_root', message: 'Network error. Please try again.' }])
+      trackEvent('form_submit_error', {
+        product_type: defaultProductType,
+        reason: 'network',
+      })
     } finally {
       setSubmitting(false)
     }
@@ -202,7 +223,12 @@ export function EnquiryForm({
   const rootError = fieldError('_root')
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+    <form
+      onSubmit={onSubmit}
+      onFocusCapture={trackFormStart}
+      className="space-y-4"
+      noValidate
+    >
       {/* Honeypot — visually hidden, off-screen, untabbable. Bots fill, humans don't. */}
       <div
         aria-hidden="true"

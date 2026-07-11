@@ -36,6 +36,7 @@ type CommonProps = {
 type LinkButtonProps = CommonProps & {
   href: string
   newTab?: boolean
+  onClick?: () => void
 }
 
 type NativeButtonProps = CommonProps &
@@ -55,6 +56,7 @@ export function Button(props: LinkButtonProps | NativeButtonProps) {
         <a
           href={props.href}
           className={cls}
+          onClick={props.onClick}
           {...(props.newTab
             ? { target: '_blank', rel: 'noopener noreferrer' }
             : {})}
@@ -64,7 +66,7 @@ export function Button(props: LinkButtonProps | NativeButtonProps) {
       )
     }
     return (
-      <Link href={props.href} className={cls}>
+      <Link href={props.href} className={cls} onClick={props.onClick}>
         {children}
       </Link>
     )

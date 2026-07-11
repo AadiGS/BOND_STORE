@@ -32,8 +32,8 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { AboutStats } from './AboutStats'
+import { TrackedCtaButton } from './TrackedCtaButton'
 import { Eyebrow, MarketingSection, SectionHeading } from './_primitives'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /* ───────────────────────── Types from Payload globals ───────────────────────── */
@@ -228,14 +228,16 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
             </p>
             <div className="mt-8 h-px w-24 bg-foreground/15" />
             <div className="mt-8">
-              <Button
+              <TrackedCtaButton
                 href={talkToSaaranshHref}
                 newTab={Boolean(waHref)}
                 size="lg"
                 className="gap-2"
+                eventName={waHref ? 'whatsapp_click' : 'enquire_click'}
+                eventParams={{ cta_location: 'about_hero' }}
               >
                 Talk to Saaransh <ArrowRight className="h-4 w-4" />
-              </Button>
+              </TrackedCtaButton>
             </div>
           </div>
         </div>
@@ -461,14 +463,16 @@ export function AboutPage({ brand, compliance }: AboutPageProps) {
             &mdash; Saaransh
           </p>
           <div className="mt-10 flex justify-center">
-            <Button
+            <TrackedCtaButton
               href="/enquire?type=general"
               variant="inverted"
               size="lg"
               className="gap-2"
+              eventName="enquire_click"
+              eventParams={{ cta_location: 'about_closing' }}
             >
               Write to Saaransh <ArrowRight className="h-4 w-4" />
-            </Button>
+            </TrackedCtaButton>
           </div>
           {brand.contactPhone || waHref ? (
             <p className="mt-6 text-sm text-white/80">

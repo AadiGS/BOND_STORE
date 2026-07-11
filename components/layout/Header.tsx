@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { getPayloadClient } from '@/lib/payload'
 
 import { AnnouncementBar } from './AnnouncementBar'
+import { HeaderCtaButton } from './HeaderCtaButton'
 import { MobileNav, type MobileNavItem } from './MobileNav'
-import { Button } from '@/components/ui/button'
 import { Container } from '@/components/shared/Container'
 import { Logo } from '@/components/shared/Logo'
 
@@ -136,9 +136,10 @@ export async function Header() {
               <div className="flex items-center gap-2">
                 {ctaButton?.enabled !== false ? (
                   <div className="hidden sm:block">
-                    <Button href={ctaButton?.link || '/enquire'}>
-                      {ctaButton?.label || 'Enquire Now'}
-                    </Button>
+                    <HeaderCtaButton
+                      href={ctaButton?.link || '/enquire'}
+                      label={ctaButton?.label || 'Enquire Now'}
+                    />
                   </div>
                 ) : null}
                 <MobileNav

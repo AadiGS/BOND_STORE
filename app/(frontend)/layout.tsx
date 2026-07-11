@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Fraunces, Inter } from 'next/font/google'
 
 import { GA4Loader } from '@/components/analytics/GA4Loader'
+import { GA4PageviewTracker } from '@/components/analytics/GA4PageviewTracker'
 import { CookieBanner } from '@/components/cookie/CookieBanner'
 import { CookieConsentProvider } from '@/components/cookie/cookie-consent-context'
 import { Footer } from '@/components/layout/Footer'
@@ -171,6 +172,7 @@ export default async function FrontendLayout({
               <EnquireModal consentLabels={labels.consent} />
               <CookieBanner {...labels.cookie} />
               <GA4Loader />
+              <GA4PageviewTracker />
             </EnquiryModalProvider>
           </CompareProvider>
         </CookieConsentProvider>

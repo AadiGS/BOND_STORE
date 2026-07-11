@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { useEnquiryModal } from '@/components/lead/enquiry-modal-context'
+import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -40,21 +41,31 @@ export function EnquireButton({
   const safeLabel = sanitize(label)
   const modal = useEnquiryModal()
 
+  const resolvedProductType = (productType ?? 'general') as
+    | 'bond'
+    | 'mf'
+    | 'other'
+    | 'general'
+
+  const trackClick = () =>
+    trackEvent('enquire_click', {
+      product_type: resolvedProductType,
+      product_slug: productSlug ?? null,
+      product_name: productDisplayName ?? null,
+    })
+
   if (modal) {
     return (
       <Button
         type="button"
-        onClick={() =>
+        onClick={() => {
+          trackClick()
           modal.openModal({
-            type: (productType ?? 'general') as
-              | 'bond'
-              | 'mf'
-              | 'other'
-              | 'general',
+            type: resolvedProductType,
             slug: productSlug ?? undefined,
             displayName: productDisplayName ?? undefined,
           })
-        }
+        }}
         variant={variant}
         size={size}
         className={cn(className)}
@@ -74,6 +85,7 @@ export function EnquireButton({
   return (
     <Button
       href={href}
+      onClick={trackClick}
       variant={variant}
       size={size}
       className={cn(className)}

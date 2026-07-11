@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
+import { trackEvent } from '@/lib/analytics'
 
 export type MobileNavItem = {
   label: string
@@ -136,7 +137,14 @@ export function MobileNav({ items, cta }: Props) {
             </nav>
             {cta ? (
               <div className="border-t border-border px-5 py-4">
-                <Button href={cta.href} className="w-full">
+                <Button
+                  href={cta.href}
+                  className="w-full"
+                  onClick={() => {
+                    setOpen(false)
+                    trackEvent('enquire_click', { cta_location: 'mobile_nav' })
+                  }}
+                >
                   {cta.label}
                 </Button>
               </div>
