@@ -118,10 +118,17 @@ export default function MaturityTrackerControls({ months, sort }: Props) {
             borderRadius: 6,
             fontSize: 13,
             background: '#fff',
+            // Explicit dark text: the admin dark theme otherwise inherits a
+            // light color onto the options, giving white-on-white.
+            color: '#0e2a5c',
           }}
         >
           {SORT_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
+            <option
+              key={o.value}
+              value={o.value}
+              style={{ background: '#fff', color: '#0e2a5c' }}
+            >
               {o.label}
             </option>
           ))}
