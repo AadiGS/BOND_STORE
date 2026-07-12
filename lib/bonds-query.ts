@@ -184,3 +184,14 @@ export const getCompliance = cache(async () => {
     return null
   }
 })
+
+export const getBrand = cache(async () => {
+  try {
+    const payload = await getPayloadClient()
+    return (await payload.findGlobal({ slug: 'brand' })) as unknown as
+      | Record<string, unknown>
+      | null
+  } catch {
+    return null
+  }
+})

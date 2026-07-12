@@ -12,7 +12,7 @@ import { EnquiryModalProvider } from '@/components/lead/enquiry-modal-context'
 import { CompareBar } from '@/components/product/CompareBar'
 import { CompareProvider } from '@/components/product/compare-context'
 import { JsonLd } from '@/components/seo/JsonLd'
-import { getCompliance } from '@/lib/bonds-query'
+import { getBrand, getCompliance } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
 import { organizationJsonLd } from '@/lib/structured-data'
 import { getThemeTokens, themeToCssVars } from '@/lib/theme'
@@ -147,6 +147,7 @@ export default async function FrontendLayout({
   const themeVars = themeToCssVars(theme)
   const labels = await getLegalLabels()
   const compliance = await getCompliance()
+  const brand = await getBrand()
 
   return (
     <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
@@ -154,7 +155,7 @@ export default async function FrontendLayout({
         style={themeVars as React.CSSProperties}
         className="min-h-screen bg-background text-foreground antialiased"
       >
-        <JsonLd data={organizationJsonLd(compliance)} />
+        <JsonLd data={organizationJsonLd(compliance, brand)} />
         {/* Skip-to-content link — visually hidden until keyboard-focused. */}
         <a
           href="#main-content"

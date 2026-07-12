@@ -29,16 +29,27 @@ export const metadata: Metadata = {
 async function getGlobals(): Promise<{
   brand: AboutBrand
   compliance: AboutCompliance
+  founderLinkedinUrl?: string
 }> {
   try {
     const payload = await getPayloadClient()
-    const [brand, compliance] = await Promise.all([
+    const [brand, compliance, team] = await Promise.all([
       payload.findGlobal({ slug: 'brand' }) as Promise<unknown>,
       payload.findGlobal({ slug: 'compliance' }) as Promise<unknown>,
+      payload.find({
+        collection: 'team',
+        where: { isPrimaryContact: { equals: true } },
+        limit: 1,
+        depth: 0,
+      }),
     ])
+    const founderLinkedinUrl = (
+      team.docs[0] as { linkedinUrl?: string } | undefined
+    )?.linkedinUrl
     return {
       brand: (brand ?? {}) as AboutBrand,
       compliance: (compliance ?? {}) as AboutCompliance,
+      founderLinkedinUrl: founderLinkedinUrl || undefined,
     }
   } catch {
     return { brand: {}, compliance: {} }
@@ -46,11 +57,14 @@ async function getGlobals(): Promise<{
 }
 
 export default async function AboutRoute() {
-  const { brand, compliance } = await getGlobals()
+  const { brand, compliance, founderLinkedinUrl } = await getGlobals()
 
   // Person JSON-LD — describes Saaransh as the practice's founder.
   // worksFor cross-references the Organization from seo-defaults JSON-LD, but
   // we inline the org details here so the Person node is self-contained.
+  // sameAs links this Person entity to his LinkedIn profile (Admin -> Team ->
+  // Saaransh -> LinkedIn URL) so search/AI entity resolution treats the site
+  // and his public profile as describing the same person.
   const personLd = {
     '@context': 'https://schema.org',
     '@type': 'Person',
@@ -88,6 +102,7 @@ export default async function AboutRoute() {
       'Advisory for HNI families',
       'Structured fixed-income products',
     ],
+    sameAs: founderLinkedinUrl ? [founderLinkedinUrl] : undefined,
   }
 
   return (

@@ -12,11 +12,44 @@ const siteUrl = (
   process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 ).replace(/\/$/, '')
 
+type MediaLike = { url?: string | null } | string | number | null | undefined
+
+const mediaUrl = (m: MediaLike): string | undefined => {
+  if (!m || typeof m === 'string' || typeof m === 'number') return undefined
+  return m.url ?? undefined
+}
+
+const absoluteUrl = (url: string | undefined): string | undefined => {
+  if (!url) return undefined
+  return url.startsWith('http') ? url : `${siteUrl}${url}`
+}
+
+/**
+ * `sameAs` is the schema.org signal that tells Google's Knowledge Graph (and
+ * other entity-resolution systems, including what AI Overview / LLM answer
+ * engines lean on) that this website and these social profiles describe the
+ * SAME real-world entity. Without it, a well-established Instagram/LinkedIn
+ * post can outrank or get quoted over the website for brand queries, because
+ * nothing links them together as one entity. Populate Brand -> Social Links
+ * in the admin for this to have any URLs to emit.
+ */
 export const organizationJsonLd = (
   compliance: AnyRecord | null | undefined,
+  brand?: AnyRecord | null,
 ): AnyRecord => {
   const c = compliance ?? {}
+  const b = brand ?? {}
   const grievance = (c.grievanceOfficer ?? {}) as AnyRecord
+  const social = (b.socialLinks ?? {}) as AnyRecord
+  const sameAs = [
+    social.linkedin,
+    social.twitter,
+    social.instagram,
+    social.facebook,
+    social.youtube,
+  ].filter((v): v is string => typeof v === 'string' && v.length > 0)
+  const logo = absoluteUrl(mediaUrl(b.logoLight as MediaLike))
+
   return {
     '@context': 'https://schema.org',
     '@type': 'FinancialService',
@@ -25,6 +58,10 @@ export const organizationJsonLd = (
     description:
       'Independent advisory for listed bonds, mutual funds, and fixed-income solutions. Registered sub-broker of Prudent Corporate; referral partner for SMC Global and Kedia Capital.',
     address: c.registeredAddress ?? undefined,
+    logo: logo ?? undefined,
+    foundingDate: '2024-10',
+    founder: { '@type': 'Person', name: 'Saaransh Sonie' },
+    sameAs: sameAs.length > 0 ? sameAs : undefined,
     contactPoint: grievance?.email
       ? {
           '@type': 'ContactPoint',
@@ -35,6 +72,33 @@ export const organizationJsonLd = (
           availableLanguage: ['English', 'Hindi'],
         }
       : undefined,
+  }
+}
+
+/**
+ * FAQPage schema. AI Overview and other generative answer engines lean
+ * heavily on FAQPage-marked Q&A for direct-answer summaries -- this is the
+ * most reliable way to steer what gets quoted verbatim. `answerText` must be
+ * plain text (see `extractPlainText` in lib/text-utils.ts for pulling it out
+ * of a Lexical richText field). Returns null if there's nothing valid to
+ * emit, so callers can skip rendering the <JsonLd> block entirely.
+ */
+export const faqPageJsonLd = (
+  faqs: Array<{ question?: string | null; answerText?: string | null }>,
+): AnyRecord | null => {
+  const valid = faqs.filter(
+    (f): f is { question: string; answerText: string } =>
+      Boolean(f.question && f.answerText),
+  )
+  if (valid.length === 0) return null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: valid.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answerText },
+    })),
   }
 }
 

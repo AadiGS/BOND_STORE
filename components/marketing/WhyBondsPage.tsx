@@ -61,6 +61,8 @@ import {
   SectionHeading,
 } from './_primitives'
 import { Button } from '@/components/ui/button'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { faqPageJsonLd } from '@/lib/structured-data'
 
 /* ───────────────────────── Data ───────────────────────── */
 
@@ -259,13 +261,48 @@ const FAQS: FaqItem[] = [
   },
 ]
 
+// Plain-text mirror of FAQS above, for the FAQPage schema below. Google
+// requires structured-data Q&A to match content actually visible on the
+// page -- kept as a hand-written parallel list (rather than trying to
+// extract text from the JSX) since FAQS rarely changes and the JSX answers
+// use fragments/entities that don't stringify cleanly.
+const FAQS_SCHEMA_TEXT: Array<{ question: string; answerText: string }> = [
+  {
+    question: 'What is the minimum investment in a bond?',
+    answerText:
+      'Most listed corporate bonds in India have a face value of ₹1,000 with a minimum lot of 1 unit, though some perpetual and AT1 bonds carry face values of ₹1 lakh or ₹10 lakh. The typical entry ticket is ₹10,000 to ₹50,000 for retail-friendly NCDs; institutional paper starts higher.',
+  },
+  {
+    question: 'How do bonds get taxed?',
+    answerText:
+      'Coupon income is taxed at your applicable slab rate. Capital gains on listed bonds held more than 12 months are taxed at 12.5% without indexation, subject to the current Finance Act. Tax-free bonds (older PSU issues) have coupons exempt under Section 10(15)(iv)(h). Consult a qualified tax adviser for your specific situation.',
+  },
+  {
+    question: 'How are listed bonds different from FDs?',
+    answerText:
+      "FDs are deposits with banks or NBFCs, backed by DICGC up to ₹5 lakh per depositor per bank for scheduled commercial banks. Listed bonds are securities backed only by the issuer's solvency, with no DICGC equivalent. Bond yields are usually 100 to 250 basis points higher than FDs of comparable tenure and credit, varying with prevailing rates.",
+  },
+  {
+    question: 'Why do you only show listed bonds?',
+    answerText:
+      'Listed bonds (NSE, BSE, or both) come with mandated disclosures, SEBI oversight, a published rating, and at least some secondary-market price discovery. Unlisted private placements may offer higher headline yields but carry materially weaker disclosure and no exchange-level liquidity. Satyakii Finadvisors has made a policy choice not to feature unlisted bonds on this site.',
+  },
+  {
+    question: 'How are you compensated when I transact?',
+    answerText:
+      'Satyakii Finadvisors earns brokerage from SMC Global Securities or Prudent Corporate Advisory Services based on transactions you choose to make through them. Compensation does not vary by which specific bond you select within a similar credit or tenure profile, and is disclosed in writing on request.',
+  },
+]
+
 /* ───────────────────────── Component ───────────────────────── */
 
 export function WhyBondsPage() {
   const enquireHref = '/enquire?type=bond'
+  const faqJsonLd = faqPageJsonLd(FAQS_SCHEMA_TEXT)
 
   return (
     <article className="bg-background">
+      {faqJsonLd ? <JsonLd data={faqJsonLd} /> : null}
       {/* ─────────────── 1. Hero ─────────────── */}
       <section className="relative isolate overflow-hidden">
         <div
