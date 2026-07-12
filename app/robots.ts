@@ -9,7 +9,12 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        // /api/favicon and /api/media are explicitly re-allowed below: search
+        // engines require the favicon/OG-image URLs to be crawlable (Google's
+        // site-icon guidelines specifically call this out), and a blanket
+        // Disallow: /api would otherwise block them along with everything
+        // else under /api.
+        allow: ['/', '/api/favicon', '/api/media'],
         disallow: ['/admin', '/api', '/sandbox/'],
       },
     ],
