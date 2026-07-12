@@ -8,7 +8,7 @@ const SLUG = 'cookie-policy'
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPageBySlug(SLUG)
   return {
-    title: page?.metaTitle ?? 'Cookie Policy | Satyakii Finadvisors',
+    title: page?.metaTitle ?? 'Cookie Policy',
     description: page?.metaDescription,
   }
 }

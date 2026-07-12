@@ -8,7 +8,7 @@ const SLUG = 'grievance-redressal'
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPageBySlug(SLUG)
   return {
-    title: page?.metaTitle ?? 'Grievance Redressal | Satyakii Finadvisors',
+    title: page?.metaTitle ?? 'Grievance Redressal',
     description: page?.metaDescription,
   }
 }

@@ -8,7 +8,7 @@ import { getConsentLabels, resolveEnquiryProduct } from '@/lib/enquiry-labels'
 import { getPayloadClient } from '@/lib/payload'
 
 export const metadata: Metadata = {
-  title: 'Enquire | Satyakii Finadvisors',
+  title: 'Enquire',
   description: 'Send us an enquiry — we respond within one business day.',
 }
 

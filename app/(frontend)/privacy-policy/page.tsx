@@ -9,7 +9,7 @@ const SLUG = 'privacy-policy'
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPageBySlug(SLUG)
   return {
-    title: page?.metaTitle ?? 'Privacy Policy | Satyakii Finadvisors',
+    title: page?.metaTitle ?? 'Privacy Policy',
     description: page?.metaDescription,
   }
 }

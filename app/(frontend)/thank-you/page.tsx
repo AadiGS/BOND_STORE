@@ -8,7 +8,7 @@ import { Section } from '@/components/shared/Section'
 import { getPayloadClient } from '@/lib/payload'
 
 export const metadata: Metadata = {
-  title: 'Thank you | Satyakii Finadvisors',
+  title: 'Thank you',
   robots: { index: false, follow: false },
 }
 

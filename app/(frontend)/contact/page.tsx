@@ -10,7 +10,7 @@ import { getPayloadClient } from '@/lib/payload'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Contact | Satyakii Finadvisors',
+  title: 'Contact',
   description:
     'Get in touch with Satyakii Finadvisors LLP. We respond to every enquiry within one business day.',
 }

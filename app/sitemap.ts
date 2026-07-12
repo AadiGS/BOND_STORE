@@ -86,8 +86,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const publishedWhere = { status: { equals: 'published' } }
   const [bonds, mfs, others, insights, pages] = await Promise.all([
     findOrEmpty(payload, 'bonds', activeWhere, 1000),
-    findOrEmpty(payload, 'mutual-funds', activeWhere, 1000),
-    findOrEmpty(payload, 'other-products', activeWhere, 500),
+    // MF/Product detail routes 404 outright when their listing flag is off
+    // (see app/(frontend)/mutual-funds/[slug]/page.tsx and
+    // app/(frontend)/products/[slug]/page.tsx) -- submitting those URLs in
+    // the sitemap while the flag is off puts dead links in front of search
+    // engines. Gate on the same flag the page route itself checks.
+    settings.mutualFundsListingEnabled
+      ? findOrEmpty(payload, 'mutual-funds', activeWhere, 1000)
+      : Promise.resolve([] as AnyRecord[]),
+    settings.otherProductsListingEnabled
+      ? findOrEmpty(payload, 'other-products', activeWhere, 500)
+      : Promise.resolve([] as AnyRecord[]),
     settings.insightsEnabled
       ? findOrEmpty(payload, 'insights', publishedWhere, 1000)
       : Promise.resolve([] as AnyRecord[]),

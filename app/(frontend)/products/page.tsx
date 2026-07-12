@@ -16,7 +16,7 @@ import { getSiteSettings } from '@/lib/site-settings'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Other Products | Satyakii Finadvisors',
+  title: 'Other Products',
   description:
     'Fixed deposits, Pre-IPO equity, insurance, loans and estate planning — available through our partner providers.',
 }

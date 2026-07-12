@@ -735,7 +735,7 @@ export const LEGAL_PAGES: LegalPageDef[] = [
   {
     slug: 'privacy-policy',
     title: 'Privacy Policy',
-    metaTitle: 'Privacy Policy | Satyakii Finadvisors',
+    metaTitle: 'Privacy Policy',
     metaDescription:
       'How Satyakii Finadvisors LLP collects, uses, and protects personal data, in accordance with the DPDP Act 2023 and applicable Indian law.',
     adminNote: ADMIN_NOTE,
@@ -744,7 +744,7 @@ export const LEGAL_PAGES: LegalPageDef[] = [
   {
     slug: 'terms',
     title: 'Terms of Use',
-    metaTitle: 'Terms of Use | Satyakii Finadvisors',
+    metaTitle: 'Terms of Use',
     metaDescription:
       'Terms governing your access to and use of the Satyakii Finadvisors LLP information and lead-generation website.',
     adminNote: ADMIN_NOTE,
@@ -753,7 +753,7 @@ export const LEGAL_PAGES: LegalPageDef[] = [
   {
     slug: 'disclaimers',
     title: 'Disclaimers',
-    metaTitle: 'Disclaimers | Satyakii Finadvisors',
+    metaTitle: 'Disclaimers',
     metaDescription:
       'Important disclaimers regarding the indicative nature of all prices, yields, and other information published on the Satyakii Finadvisors LLP website.',
     adminNote: ADMIN_NOTE,
@@ -762,7 +762,7 @@ export const LEGAL_PAGES: LegalPageDef[] = [
   {
     slug: 'cookie-policy',
     title: 'Cookie Policy',
-    metaTitle: 'Cookie Policy | Satyakii Finadvisors',
+    metaTitle: 'Cookie Policy',
     metaDescription:
       'Categories of cookies used on the Satyakii Finadvisors LLP website, their purposes, retention periods, and how to control them.',
     adminNote: ADMIN_NOTE,
@@ -771,7 +771,7 @@ export const LEGAL_PAGES: LegalPageDef[] = [
   {
     slug: 'grievance-redressal',
     title: 'Grievance Redressal',
-    metaTitle: 'Grievance Redressal | Satyakii Finadvisors',
+    metaTitle: 'Grievance Redressal',
     metaDescription:
       'How to raise a complaint or grievance with Satyakii Finadvisors LLP, response timelines, and escalation paths under the DPDP Act 2023 and SEBI rules.',
     adminNote: ADMIN_NOTE,

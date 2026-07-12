@@ -11,7 +11,7 @@ import { Section } from '@/components/shared/Section'
 import { getCompliance, queryBonds, type BondsQuery } from '@/lib/bonds-query'
 
 export const metadata: Metadata = {
-  title: 'Bonds & NCDs | Satyakii Finadvisors',
+  title: 'Bonds & NCDs',
   description:
     'Browse listed corporate bonds and NCDs on NSE and BSE. Yields, ratings, and tenures sourced as of the previous trading day.',
 }

@@ -6,7 +6,7 @@ import { Container } from '@/components/shared/Container'
 import { Section } from '@/components/shared/Section'
 
 export const metadata: Metadata = {
-  title: 'Unsubscribed | Satyakii Finadvisors',
+  title: 'Unsubscribed',
   robots: { index: false, follow: false },
 }
 

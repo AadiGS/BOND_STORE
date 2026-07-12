@@ -685,7 +685,7 @@ export const MARKETING_PAGES: MarketingPageDef[] = [
   {
     slug: 'mutual-funds',
     title: 'Mutual Funds',
-    metaTitle: 'Mutual Funds, simplified | Satyakii Finadvisors',
+    metaTitle: 'Mutual Funds, simplified',
     // Capped at 160 chars per Pages collection validator.
     metaDescription:
       'Mutual fund categories, ways to invest (SIP, lumpsum, STP, SWP), tax treatment, and risks — in plain English, with two decades of advisory behind it.',
@@ -696,7 +696,7 @@ export const MARKETING_PAGES: MarketingPageDef[] = [
     slug: 'more-products',
     title: 'Other Products',
     // Capped at 60 chars per Pages collection validator.
-    metaTitle: 'Other Products: FDs, Pre-IPO & more | Satyakii Finadvisors',
+    metaTitle: 'Other Products: FDs, Pre-IPO & more',
     // Capped at 160 chars per Pages collection validator.
     metaDescription:
       'Fixed deposits, pre-IPO equity, insurance, loans, and estate planning — explained honestly with the same indicative-pricing discipline as our bond work.',

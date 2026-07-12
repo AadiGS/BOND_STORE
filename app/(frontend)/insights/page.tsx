@@ -17,7 +17,7 @@ import { getSiteSettings } from '@/lib/site-settings'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Insights | Satyakii Finadvisors',
+  title: 'Insights',
   description:
     'Investor education, market commentary, and bond / mutual-fund explainers. Indicative information only.',
 }

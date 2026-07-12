@@ -19,7 +19,7 @@ import { getSiteSettings } from '@/lib/site-settings'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Mutual Funds | Satyakii Finadvisors',
+  title: 'Mutual Funds',
   description:
     'Browse mutual fund schemes. NAV, returns and AUM shown are historical — past performance is not a predictor of future returns.',
 }

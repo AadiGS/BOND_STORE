@@ -19,8 +19,7 @@ import { getPayloadClient } from '@/lib/payload'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title:
-    'About Saaransh Sonie — 22 years in fixed income | Satyakii Finadvisors',
+  title: 'About Saaransh Sonie — 22 years in fixed income',
   description:
     'Saaransh Sonie has been advising families on bonds, mutual funds, and structured fixed-income products since 2002. Satyakii Finadvisors LLP is the firm he formed in October 2024 to give that 14-year independent practice its own structure.',
   alternates: { canonical: '/about' },

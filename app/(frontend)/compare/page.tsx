@@ -20,7 +20,7 @@ import {
 } from '@/lib/format'
 
 export const metadata: Metadata = {
-  title: 'Compare Bonds | Satyakii Finadvisors',
+  title: 'Compare Bonds',
   description: 'Compare up to 3 listed bonds side by side.',
 }
 
