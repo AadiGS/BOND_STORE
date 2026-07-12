@@ -9,6 +9,11 @@ import { withPayload } from '@payloadcms/next/withPayload'
  *     require these. Tighten with nonces post-launch when we have a stable
  *     production budget for that refactor.
  *   - https://challenges.cloudflare.com: Turnstile widget on lead form
+ *   - https://www.googletagmanager.com: GA4 script (loaded client-side by
+ *     GA4Loader.tsx, only after analytics cookie consent)
+ *   - https://www.google-analytics.com, https://*.google-analytics.com,
+ *     https://*.analytics.google.com: GA4 hit/collect beacon endpoints, called
+ *     by the googletagmanager.com script once loaded
  *   - data: + blob: for images/media (next/image + Payload uploads)
  *   - https: for media URLs Payload may serve from S3/Cloudfront once configured
  *
@@ -26,11 +31,11 @@ const productionIsHttps =
 
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com",
+  "connect-src 'self' https://challenges.cloudflare.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com",
   "frame-src 'self' https://challenges.cloudflare.com https://www.google.com",
   "media-src 'self' data: blob:",
   "object-src 'none'",
