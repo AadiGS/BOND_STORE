@@ -63,13 +63,6 @@ const validateFutureDate = (value: unknown): string | true => {
   return true
 }
 
-const validateRisksNonEmpty = (value: unknown): string | true => {
-  if (!Array.isArray(value) || value.length === 0) {
-    return 'At least one risk factor is required.'
-  }
-  return true
-}
-
 const daysBetween = (from: Date, to: Date): number => {
   const a = new Date(from)
   a.setHours(0, 0, 0, 0)
@@ -945,12 +938,10 @@ const contentSection: Field[] = [
   {
     name: 'risks',
     type: 'array',
-    minRows: 1,
     maxRows: 8,
     labels: { singular: 'Risk factor', plural: 'Risk factors' },
-    validate: validateRisksNonEmpty,
     admin: {
-      description: 'At least one risk factor is required. Non-negotiable.',
+      description: 'Optional. List any risk factors worth calling out for this bond.',
     },
     fields: [
       { name: 'text', type: 'text', required: true },
