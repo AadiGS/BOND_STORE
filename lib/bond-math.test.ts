@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   calculateAccruedInterest,
+  calculateCompoundedValue,
+  calculateCumulativeYTM,
   calculateCurrentYield,
   calculateYTM,
   daysToNextCoupon,
@@ -145,5 +147,113 @@ describe('daysToNextCoupon', () => {
     expect(result.daysToNext).toBeGreaterThan(110)
     expect(result.daysToNext).toBeLessThan(130)
     expect(result.totalCouponsRemaining).toBe(7) // 2026..2032
+  })
+})
+
+describe('calculateCompoundedValue', () => {
+  it('compounds annually: 1000 face, 9% annual, ~8y ≈ 1992-1994', () => {
+    // 1000 * (1.09)^8 ≈ 1992.56 on an idealized exact-8.000-year basis, but
+    // this function uses Actual/365 day-counting (like the rest of this
+    // file) -- 2024-01-01 to 2032-01-01 spans two leap years, pushing the
+    // actual year-count slightly past 8.000, hence the wider band here.
+    const value = calculateCompoundedValue({
+      faceValue: 1000,
+      couponRate: 9,
+      compoundingFrequency: 'annual',
+      fromDate: new Date('2024-01-01'),
+      toDate: new Date('2032-01-01'),
+    })
+    expect(value).toBeGreaterThan(1992)
+    expect(value).toBeLessThan(1994)
+  })
+
+  it('compounds quarterly more than annually at the same stated rate', () => {
+    const annual = calculateCompoundedValue({
+      faceValue: 1000,
+      couponRate: 9,
+      compoundingFrequency: 'annual',
+      fromDate: new Date('2024-01-01'),
+      toDate: new Date('2032-01-01'),
+    })
+    const quarterly = calculateCompoundedValue({
+      faceValue: 1000,
+      couponRate: 9,
+      compoundingFrequency: 'quarterly',
+      fromDate: new Date('2024-01-01'),
+      toDate: new Date('2032-01-01'),
+    })
+    expect(quarterly).toBeGreaterThan(annual)
+  })
+
+  it('returns faceValue unchanged when fromDate === toDate', () => {
+    const value = calculateCompoundedValue({
+      faceValue: 1000,
+      couponRate: 9,
+      compoundingFrequency: 'annual',
+      fromDate: new Date('2024-01-01'),
+      toDate: new Date('2024-01-01'),
+    })
+    expect(value).toBeCloseTo(1000, 4)
+  })
+
+  it('throws when face value is non-positive', () => {
+    expect(() =>
+      calculateCompoundedValue({
+        faceValue: 0,
+        couponRate: 9,
+        compoundingFrequency: 'annual',
+        fromDate: new Date('2024-01-01'),
+        toDate: new Date('2032-01-01'),
+      }),
+    ).toThrowError(/Face value must be positive/)
+  })
+})
+
+describe('calculateCumulativeYTM', () => {
+  it('recovers the compounding rate when bought at par (price === face value)', () => {
+    // Bought at issue for face value; the whole return is the compounding
+    // itself, so YTM should reconstruct the original 9% coupon rate.
+    const maturityValue = calculateCompoundedValue({
+      faceValue: 1000,
+      couponRate: 9,
+      compoundingFrequency: 'annual',
+      fromDate: new Date('2024-01-01'),
+      toDate: new Date('2032-01-01'),
+    })
+    const ytm = calculateCumulativeYTM({
+      pricePerBond: 1000,
+      maturityValue,
+      settlementDate: new Date('2024-01-01'),
+      maturityDate: new Date('2032-01-01'),
+    })
+    expect(ytm).toBeCloseTo(9, 1)
+  })
+
+  it('yields a higher YTM when bought below the compounded value', () => {
+    const maturityValue = calculateCompoundedValue({
+      faceValue: 1000,
+      couponRate: 9,
+      compoundingFrequency: 'annual',
+      fromDate: new Date('2024-01-01'),
+      toDate: new Date('2032-01-01'),
+    })
+    const ytm = calculateCumulativeYTM({
+      pricePerBond: 950, // bought at a discount to the "par at issue" price
+      maturityValue,
+      settlementDate: new Date('2024-01-01'),
+      maturityDate: new Date('2032-01-01'),
+    })
+    expect(ytm).toBeGreaterThan(9)
+  })
+
+  it('throws when maturity is not after settlement', () => {
+    expect(() =>
+      calculateCumulativeYTM({
+        pricePerBond: 1000,
+        maturityValue: 2000,
+        settlementDate: new Date('2026-01-01'),
+        maturityDate: new Date('2025-01-01'),
+      }),
+    ).toThrowError(/Maturity date must be after settlement date/)
   })
 })

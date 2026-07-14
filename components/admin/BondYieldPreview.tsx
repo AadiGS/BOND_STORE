@@ -5,6 +5,8 @@ import React, { useMemo } from 'react'
 
 import {
   calculateAccruedInterest,
+  calculateCompoundedValue,
+  calculateCumulativeYTM,
   calculateCurrentYield,
   calculateYTM,
   daysToNextCoupon,
@@ -91,6 +93,33 @@ const compute = (raw: {
         settlementDate,
         maturityDate,
       })
+      return out
+    }
+
+    if (payoutStructure === 'cumulative') {
+      if (!payoutFrequency || couponRate == null || !issueDate) return out
+      const maturityValue = calculateCompoundedValue({
+        faceValue,
+        couponRate,
+        compoundingFrequency: payoutFrequency,
+        fromDate: issueDate,
+        toDate: maturityDate,
+      })
+      out.ytm = calculateCumulativeYTM({
+        pricePerBond,
+        maturityValue,
+        settlementDate,
+        maturityDate,
+      })
+      const accretedNow = calculateCompoundedValue({
+        faceValue,
+        couponRate,
+        compoundingFrequency: payoutFrequency,
+        fromDate: issueDate,
+        toDate: settlementDate,
+      })
+      out.acc = accretedNow - faceValue
+      // No periodic income and no next-coupon schedule on a cumulative bond.
       return out
     }
 

@@ -284,6 +284,68 @@ export function calculateYTM(params: {
 }
 
 /**
+ * Compound `faceValue` at `couponRate`, compounding `compoundingFrequency`
+ * times a year, from `fromDate` to `toDate`.
+ *
+ * For cumulative (interest-at-maturity) bonds: the coupon rate is stated but
+ * never paid out periodically -- it compounds into the redemption amount
+ * instead. Call with (issueDate, maturityDate) for the stated maturity/
+ * redemption value, or (issueDate, settlementDate) for the accreted value as
+ * of a given date.
+ *
+ * @example
+ *   calculateCompoundedValue({
+ *     faceValue: 1000, couponRate: 9, compoundingFrequency: 'annual',
+ *     fromDate: new Date('2024-01-01'), toDate: new Date('2032-01-01'),
+ *   }) // ≈ 1992.56 (8 years at 9% annual compounding)
+ */
+export function calculateCompoundedValue(params: {
+  faceValue: number
+  couponRate: number
+  compoundingFrequency: CouponFrequency
+  fromDate: Date
+  toDate: Date
+}): number {
+  const { faceValue, couponRate, compoundingFrequency, fromDate, toDate } =
+    params
+  if (faceValue <= 0) throw new Error('Face value must be positive.')
+  const m = FREQUENCY_PER_YEAR[compoundingFrequency]
+  const years = Math.max(0, dayDiff(fromDate, toDate) / 365)
+  return faceValue * Math.pow(1 + couponRate / 100 / m, m * years)
+}
+
+/**
+ * YTM for a cumulative bond: the entire return is a single terminal cashflow
+ * (the compounded maturity/redemption value) discounted from settlement to
+ * maturity. Same analytic form as the zero-coupon shortcut in calculateYTM,
+ * parameterized by the compounded maturity value instead of face value.
+ *
+ * @example
+ *   calculateCumulativeYTM({
+ *     pricePerBond: 1000, maturityValue: 1992.56,
+ *     settlementDate: new Date('2024-01-03'), maturityDate: new Date('2032-01-01'),
+ *   }) // ≈ 8.98
+ */
+export function calculateCumulativeYTM(params: {
+  pricePerBond: number
+  maturityValue: number
+  settlementDate: Date
+  maturityDate: Date
+}): number {
+  const { pricePerBond, maturityValue, settlementDate, maturityDate } = params
+  if (pricePerBond <= 0 || maturityValue <= 0) {
+    throw new Error('Price and maturity value must be positive.')
+  }
+  if (
+    stripTime(maturityDate).getTime() <= stripTime(settlementDate).getTime()
+  ) {
+    throw new Error('Maturity date must be after settlement date.')
+  }
+  const t = dayDiff(settlementDate, maturityDate) / 365
+  return (Math.pow(maturityValue / pricePerBond, 1 / t) - 1) * 100
+}
+
+/**
  * Current yield (%) = annual coupon income / current price.
  * Returns null for zero-coupon bonds.
  *

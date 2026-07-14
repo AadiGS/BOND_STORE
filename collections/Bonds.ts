@@ -33,6 +33,8 @@ const audit = createAuditHooks(
 import { validateMaxLen } from '../globals/_validators'
 import {
   calculateAccruedInterest,
+  calculateCompoundedValue,
+  calculateCumulativeYTM,
   calculateCurrentYield,
   calculateYTM,
   daysToNextCoupon,
@@ -243,8 +245,11 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
   }
 
   // Derive firstCouponDate from issueDate + one period when missing.
+  // Cumulative bonds have no scheduled coupon payouts (interest compounds
+  // into the maturity value instead), so this doesn't apply to them either.
   if (
     d.payoutStructure !== 'zero_coupon' &&
+    d.payoutStructure !== 'cumulative' &&
     !d.firstCouponDate &&
     d.issueDate &&
     d.payoutFrequency
@@ -275,8 +280,63 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
     d.payoutStructure === 'zero_coupon' &&
     !!d.settlementDate &&
     !!d.maturityDate
+  const canComputeCumulative =
+    typeof d.faceValue === 'number' &&
+    typeof d.pricePerBond === 'number' &&
+    typeof d.couponRate === 'number' &&
+    d.payoutStructure === 'cumulative' &&
+    !!d.payoutFrequency &&
+    !!d.issueDate &&
+    !!d.settlementDate &&
+    !!d.maturityDate
 
-  if (canComputeCoupon || canComputeZeroCoupon) {
+  if (canComputeCumulative) {
+    // Cumulative: no periodic payouts, so there's no coupon schedule to
+    // build. Interest compounds (at payoutFrequency, doubling as the
+    // compounding frequency here) from issueDate into a single redemption
+    // cashflow at maturity. YTM discounts that one cashflow from settlement.
+    const issue = new Date(d.issueDate as string | Date)
+    const settlement = new Date(d.settlementDate as string | Date)
+    const maturity = new Date(d.maturityDate as string | Date)
+    const compoundingFrequency = d.payoutFrequency as CouponFrequency
+
+    try {
+      const maturityValue = calculateCompoundedValue({
+        faceValue: d.faceValue!,
+        couponRate: d.couponRate!,
+        compoundingFrequency,
+        fromDate: issue,
+        toDate: maturity,
+      })
+      d.ytmComputed = Number(
+        calculateCumulativeYTM({
+          pricePerBond: d.pricePerBond!,
+          maturityValue,
+          settlementDate: settlement,
+          maturityDate: maturity,
+        }).toFixed(4),
+      )
+      const accretedNow = calculateCompoundedValue({
+        faceValue: d.faceValue!,
+        couponRate: d.couponRate!,
+        compoundingFrequency,
+        fromDate: issue,
+        toDate: settlement,
+      })
+      d.accruedInterestComputed = Number(
+        (accretedNow - d.faceValue!).toFixed(4),
+      )
+    } catch (err) {
+      logger.error(
+        { err, isin: d.isin },
+        'Cumulative-bond YTM computation failed; leaving ytmComputed null.',
+      )
+      d.ytmComputed = null
+      d.accruedInterestComputed = null
+    }
+    // No periodic income and no next-coupon schedule on a cumulative bond.
+    d.currentYieldComputed = null
+  } else if (canComputeCoupon || canComputeZeroCoupon) {
     const settlement = new Date(d.settlementDate as string | Date)
     const maturity = new Date(d.maturityDate as string | Date)
     const firstCoupon = d.firstCouponDate
@@ -437,6 +497,7 @@ const payoutStructureOptions = [
   { label: 'Zero Coupon', value: 'zero_coupon' },
   { label: 'Fixed Periodic', value: 'fixed_periodic' },
   { label: 'Variable Periodic', value: 'variable_periodic' },
+  { label: 'Cumulative (Paid at Maturity)', value: 'cumulative' },
 ]
 
 const payoutFrequencyOptions = [
@@ -476,6 +537,8 @@ const couponSection: Field[] = [
         type: 'select',
         options: payoutFrequencyOptions,
         admin: {
+          description:
+            'For periodic payouts, how often interest is paid out. For a Cumulative bond, this is the compounding frequency instead — interest is not paid until maturity.',
           condition: (_data, siblingData) =>
             (siblingData as SiblingPayout)?.payoutStructure !== 'zero_coupon',
         },
@@ -498,9 +561,11 @@ const couponSection: Field[] = [
         type: 'number',
         admin: {
           description:
-            'Annual coupon rate as a percentage. e.g. 9.25 for 9.25% p.a.',
+            'Annual coupon rate as a percentage. e.g. 9.25 for 9.25% p.a. For a Cumulative bond, this is the rate compounded into the maturity/redemption value.',
           condition: (_data, siblingData) =>
-            (siblingData as SiblingPayout)?.payoutStructure === 'fixed_periodic',
+            (siblingData as SiblingPayout)?.payoutStructure ===
+              'fixed_periodic' ||
+            (siblingData as SiblingPayout)?.payoutStructure === 'cumulative',
         },
       },
       {
