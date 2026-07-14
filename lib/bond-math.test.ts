@@ -26,8 +26,9 @@ describe('calculateYTM', () => {
     expect(ytm).toBeLessThanOrEqual(8.92)
   })
 
-  it('handles zero-coupon analytically', () => {
-    // ZCB at face 1000, price 800, 5y → YTM = (1000/800)^(1/5)-1 ≈ 4.564%
+  it('handles zero-coupon analytically off the stated maturity value', () => {
+    // ZCB priced at 800, redeeming at 1000 (== face value here), 5y →
+    // YTM = (1000/800)^(1/5)-1 ≈ 4.564%
     const ytm = calculateYTM({
       faceValue: 1000,
       pricePerBond: 800,
@@ -35,8 +36,42 @@ describe('calculateYTM', () => {
       couponFrequency: 'annual',
       settlementDate: new Date('2024-01-01'),
       maturityDate: new Date('2029-01-01'),
+      maturityValue: 1000,
     })
     expect(ytm).toBeCloseTo(4.564, 1)
+  })
+
+  it('throws for a zero-coupon bond with no maturityValue given', () => {
+    // Regression test: this used to silently fall back to faceValue, which
+    // is wrong -- face value is not a zero-coupon bond's redemption amount.
+    expect(() =>
+      calculateYTM({
+        faceValue: 1000,
+        pricePerBond: 800,
+        couponRate: 0,
+        couponFrequency: 'annual',
+        settlementDate: new Date('2024-01-01'),
+        maturityDate: new Date('2029-01-01'),
+      }),
+    ).toThrowError(/maturityValue is required for zero-coupon YTM/)
+  })
+
+  it('a zero-coupon bond priced above face value is NOT automatically a negative yield', () => {
+    // Real-world regression case: face 1,00,000, price 1,01,800 (above face),
+    // maturity value 1,34,398, ~2.8 years. Using face value as the redemption
+    // amount here would wrongly show a negative YTM (price > face value).
+    // The real redemption amount makes this a healthy positive yield.
+    const ytm = calculateYTM({
+      faceValue: 100000,
+      pricePerBond: 101800,
+      couponRate: 0,
+      couponFrequency: 'annual',
+      settlementDate: new Date('2026-07-14'),
+      maturityDate: new Date('2029-04-30'),
+      maturityValue: 134398,
+    })
+    expect(ytm).toBeGreaterThan(9)
+    expect(ytm).toBeLessThan(12)
   })
 
   it('throws when maturity is in the past', () => {

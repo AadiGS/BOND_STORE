@@ -88,6 +88,7 @@ type BondData = Record<string, unknown> & {
   slug?: string
   pricePerBond?: number
   faceValue?: number
+  maturityValue?: number
   couponRate?: number
   payoutStructure?: string
   payoutFrequency?: CouponFrequency
@@ -277,6 +278,7 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
   const canComputeZeroCoupon =
     typeof d.faceValue === 'number' &&
     typeof d.pricePerBond === 'number' &&
+    typeof d.maturityValue === 'number' &&
     d.payoutStructure === 'zero_coupon' &&
     !!d.settlementDate &&
     !!d.maturityDate
@@ -353,6 +355,7 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
           settlementDate: settlement,
           maturityDate: maturity,
           firstCouponDate: firstCoupon,
+          maturityValue: canComputeZeroCoupon ? d.maturityValue : undefined,
         }).toFixed(4),
       )
     } catch (err) {
@@ -751,6 +754,31 @@ const pricingSection: Field[] = [
     admin: {
       description:
         'Indicative price per bond in INR. Frontend must render this with an "indicative" marker.',
+    },
+  },
+  {
+    name: 'maturityValue',
+    type: 'number',
+    admin: {
+      description:
+        'Zero Coupon bonds only. The amount actually paid to the investor at maturity (the stated redemption/maturity value) — NOT face value. YTM for a zero-coupon bond is computed from price vs. this number; leaving it blank (or reusing face value) produces a wrong, sometimes negative, yield.',
+      condition: (data) =>
+        (data as { payoutStructure?: string })?.payoutStructure ===
+        'zero_coupon',
+    },
+    validate: (
+      value: unknown,
+      { data }: { data: { payoutStructure?: string } },
+    ) => {
+      if (data?.payoutStructure === 'zero_coupon') {
+        if (value === undefined || value === null || value === '') {
+          return 'Maturity value is required for zero-coupon bonds — YTM cannot be computed from face value alone.'
+        }
+        if (typeof value === 'number' && value <= 0) {
+          return 'Maturity value must be positive.'
+        }
+      }
+      return true
     },
   },
   {

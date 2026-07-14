@@ -54,6 +54,8 @@ export const refreshBondMath = <T extends AnyBond>(bond: T): T => {
   const faceValue = Number(bond.faceValue)
   const pricePerBond = Number(bond.pricePerBond)
   const couponRate = Number(bond.couponRate ?? 0)
+  const rawMaturityValue = Number(bond.maturityValue)
+  const maturityValue = Number.isFinite(rawMaturityValue) ? rawMaturityValue : undefined
   const rawFreq = bond.payoutFrequency
   const couponFrequency =
     typeof rawFreq === 'string' && VALID_FREQUENCIES.has(rawFreq as CouponFrequency)
@@ -88,6 +90,7 @@ export const refreshBondMath = <T extends AnyBond>(bond: T): T => {
         couponFrequency,
         maturityDate,
         firstCouponDate,
+        maturityValue,
       },
       settlement,
     )

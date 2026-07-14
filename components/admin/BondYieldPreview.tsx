@@ -53,6 +53,7 @@ type Computed = {
 const compute = (raw: {
   faceValue: unknown
   pricePerBond: unknown
+  maturityValue: unknown
   couponRate: unknown
   payoutStructure: unknown
   payoutFrequency: unknown
@@ -65,6 +66,7 @@ const compute = (raw: {
 
   const faceValue = parseNum(raw.faceValue)
   const pricePerBond = parseNum(raw.pricePerBond)
+  const maturityValue = parseNum(raw.maturityValue)
   const couponRate = parseNum(raw.couponRate)
   const payoutFrequency = (typeof raw.payoutFrequency === 'string'
     ? raw.payoutFrequency
@@ -85,6 +87,10 @@ const compute = (raw: {
 
   try {
     if (payoutStructure === 'zero_coupon') {
+      // Maturity value not filled in yet -- normal mid-edit state, not an
+      // error. YTM against face value would be wrong (face value isn't the
+      // redemption amount), so show "—" rather than a misleading number.
+      if (maturityValue == null) return out
       out.ytm = calculateYTM({
         faceValue,
         pricePerBond,
@@ -92,6 +98,7 @@ const compute = (raw: {
         couponFrequency: 'annual',
         settlementDate,
         maturityDate,
+        maturityValue,
       })
       return out
     }
@@ -179,6 +186,7 @@ export const BondYieldPreview: React.FC = () => {
   const raw = useFormFields(([fields]) => ({
     faceValue: fields.faceValue?.value,
     pricePerBond: fields.pricePerBond?.value,
+    maturityValue: fields.maturityValue?.value,
     couponRate: fields.couponRate?.value,
     payoutStructure: fields.payoutStructure?.value,
     payoutFrequency: fields.payoutFrequency?.value,
@@ -196,6 +204,7 @@ export const BondYieldPreview: React.FC = () => {
     [
       raw.faceValue,
       raw.pricePerBond,
+      raw.maturityValue,
       raw.couponRate,
       raw.payoutStructure,
       raw.payoutFrequency,

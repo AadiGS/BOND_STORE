@@ -202,6 +202,13 @@ export function calculateYTM(params: {
   settlementDate: Date
   maturityDate: Date
   firstCouponDate?: Date
+  /**
+   * Zero-coupon bonds only: the actual amount redeemed at maturity. A
+   * zero-coupon bond's payout is NOT face value -- it's a separately stated
+   * maturity/redemption value (typically above face value, reflecting the
+   * accreted discount). Required when couponRate === 0; ignored otherwise.
+   */
+  maturityValue?: number
 }): number {
   const {
     faceValue,
@@ -211,6 +218,7 @@ export function calculateYTM(params: {
     settlementDate,
     maturityDate,
     firstCouponDate,
+    maturityValue,
   } = params
 
   if (pricePerBond <= 0 || faceValue <= 0) {
@@ -220,10 +228,22 @@ export function calculateYTM(params: {
     throw new Error('Maturity date must be after settlement date.')
   }
 
-  // Zero-coupon shortcut: solved analytically.
+  // Zero-coupon shortcut: solved analytically. The redemption amount is the
+  // stated maturity value, NOT face value -- a zero-coupon bond priced above
+  // face value would otherwise show a negative YTM even when the real
+  // redemption amount makes it strongly positive. No silent fallback to
+  // faceValue: better to surface "can't compute" than a wrong number.
   if (couponRate === 0) {
+    if (maturityValue === undefined) {
+      throw new Error(
+        'maturityValue is required for zero-coupon YTM. Face value is not the redemption amount.',
+      )
+    }
+    if (maturityValue <= 0) {
+      throw new Error('Maturity value must be positive.')
+    }
     const t = dayDiff(settlementDate, maturityDate) / 365
-    return (Math.pow(faceValue / pricePerBond, 1 / t) - 1) * 100
+    return (Math.pow(maturityValue / pricePerBond, 1 / t) - 1) * 100
   }
 
   if (!firstCouponDate) {
@@ -508,6 +528,8 @@ export function bondSnapshotAt(
     couponFrequency: CouponFrequency
     maturityDate: Date
     firstCouponDate?: Date
+    /** Zero-coupon bonds only -- see calculateYTM. */
+    maturityValue?: number
   },
   settlementDate: Date,
 ): {
@@ -523,6 +545,7 @@ export function bondSnapshotAt(
     couponFrequency,
     maturityDate,
     firstCouponDate,
+    maturityValue,
   } = params
 
   const daysToMaturity = Math.max(0, dayDiff(settlementDate, maturityDate))
@@ -543,6 +566,7 @@ export function bondSnapshotAt(
         settlementDate,
         maturityDate,
         firstCouponDate,
+        maturityValue,
       })
     }
   } catch {

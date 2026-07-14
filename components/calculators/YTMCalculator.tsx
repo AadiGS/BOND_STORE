@@ -68,14 +68,18 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
   const [faceValue, setFaceValue] = useState<number | ''>(1000)
   const [price, setPrice] = useState<number | ''>(1000)
   const [coupon, setCoupon] = useState<number | ''>(9.0)
+  const [maturityValue, setMaturityValue] = useState<number | ''>('')
   const [frequency, setFrequency] = useState<FrequencyOption>('annual')
   const [years, setYears] = useState<number | ''>(5)
   const [settlement, setSettlement] = useState<string>(todayPlusDays(2))
+
+  const isZeroCoupon = coupon === 0
 
   const reset = () => {
     setFaceValue(1000)
     setPrice(1000)
     setCoupon(9.0)
+    setMaturityValue('')
     setFrequency('annual')
     setYears(5)
     setSettlement(todayPlusDays(2))
@@ -87,7 +91,8 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
       price === '' ||
       coupon === '' ||
       years === '' ||
-      !settlement
+      !settlement ||
+      (coupon === 0 && maturityValue === '')
     ) {
       return { kind: 'idle' as const }
     }
@@ -111,6 +116,7 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
         settlementDate,
         maturityDate,
         firstCouponDate,
+        maturityValue: coupon === 0 ? (maturityValue as number) : undefined,
       })
       const currentYield = calculateCurrentYield({
         couponRate: coupon as number,
@@ -130,7 +136,7 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
         message: err instanceof Error ? err.message : 'Computation failed.',
       }
     }
-  }, [faceValue, price, coupon, frequency, years, settlement])
+  }, [faceValue, price, coupon, maturityValue, frequency, years, settlement])
 
   return (
     <div className="rounded-[var(--radius)] border border-border bg-background p-4 sm:p-6">
@@ -180,7 +186,24 @@ export function YTMCalculator({ headline, subheadline, disclaimer }: Props) {
             min={0}
             step={0.01}
             unit="%"
+            help={
+              isZeroCoupon
+                ? 'Set to 0 for a zero-coupon bond — enter the redemption amount below instead of a rate.'
+                : undefined
+            }
           />
+          {isZeroCoupon ? (
+            <NumberInput
+              id="ytm-maturity-value"
+              label="Maturity Value (INR)"
+              value={maturityValue}
+              onChange={setMaturityValue}
+              min={0.01}
+              step={0.01}
+              unit="₹"
+              help="The amount paid at maturity for a zero-coupon bond — not the face value. This is what YTM is calculated against."
+            />
+          ) : null}
           <SelectInput<FrequencyOption>
             id="ytm-frequency"
             label="Coupon Frequency"
