@@ -64,7 +64,14 @@ export const formatTenure = (days?: number | null): string => {
 
 export const payoutLabel = (
   freq?: string | null,
+  payoutStructure?: string | null,
 ): { label: string; short: string } => {
+  // Zero-coupon and cumulative bonds have no periodic payout — the entire
+  // return is realised at maturity. Show that instead of a frequency (which
+  // is null for these), so the card doesn't render a meaningless dash.
+  if (payoutStructure === 'zero_coupon' || payoutStructure === 'cumulative') {
+    return { label: 'At Maturity', short: 'Mat' }
+  }
   switch (freq) {
     case 'monthly':
       return { label: 'Monthly', short: 'M' }
@@ -77,6 +84,28 @@ export const payoutLabel = (
     default:
       return { label: '—', short: '—' }
   }
+}
+
+/**
+ * Display value + subtitle for a bond's "Coupon" stat, aware of payout
+ * structure. A zero-coupon bond has no periodic coupon (its return is the
+ * discount to maturity value), so showing a bare "—" reads as missing data
+ * rather than an intentional structure — label it "Zero Coupon" instead.
+ * A cumulative bond has a stated rate but it compounds rather than paying
+ * out, so its subtitle says "compounded" not "p.a.".
+ */
+export const couponDisplay = (
+  couponRate?: number | null,
+  payoutStructure?: string | null,
+): { value: string; subtitle?: string } => {
+  if (payoutStructure === 'zero_coupon') {
+    return { value: 'Zero Coupon' }
+  }
+  if (couponRate == null) return { value: '—' }
+  if (payoutStructure === 'cumulative') {
+    return { value: `${formatPct(couponRate, 2)}%`, subtitle: 'compounded' }
+  }
+  return { value: `${formatPct(couponRate, 2)}%`, subtitle: 'p.a.' }
 }
 
 export const securityLabel = (

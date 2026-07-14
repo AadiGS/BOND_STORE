@@ -2,6 +2,7 @@ import { Calendar, Coins, Shield, Wallet } from 'lucide-react'
 import Link from 'next/link'
 
 import {
+  couponDisplay,
   formatINR,
   formatMonthYear,
   formatPct,
@@ -41,7 +42,9 @@ type Bond = Record<string, unknown> & {
   securityType?: string
   assetCoverRatio?: number
   payoutFrequency?: string
+  payoutStructure?: string
   couponRate?: number
+  maturityValue?: number
   faceValue?: number
   minOrderQty?: number
   minOrderValue?: number
@@ -166,7 +169,11 @@ export function BondCard({
 }: Props) {
   const issuer = resolveIssuer(bond.issuer, bond.issuerNameCached)
   const compliancyLine = principalLine(compliance)
-  const payout = payoutLabel(bond.payoutFrequency)
+  const payout = payoutLabel(bond.payoutFrequency, bond.payoutStructure)
+  const coupon = couponDisplay(bond.couponRate, bond.payoutStructure)
+  const paysAtMaturity =
+    bond.payoutStructure === 'zero_coupon' ||
+    bond.payoutStructure === 'cumulative'
   const minRupees = bond.minOrderValue
     ? bond.minOrderValue
     : (bond.pricePerBond ?? 0) * (bond.minOrderQty ?? 1)
@@ -248,13 +255,7 @@ export function BondCard({
           Avoids cramming 5 cells into the narrow card widths the listing
           page uses, which previously caused truncation on Maturity / Payout. */}
       <div className="mt-4 grid grid-cols-2 gap-2 rounded-[var(--radius)] border border-border bg-foreground/[0.02] p-3 sm:grid-cols-3">
-        <MiniStat
-          label="Coupon"
-          value={
-            bond.couponRate != null ? `${formatPct(bond.couponRate, 2)}%` : '—'
-          }
-          subtitle="p.a."
-        />
+        <MiniStat label="Coupon" value={coupon.value} subtitle={coupon.subtitle} />
         <MiniStat label="Payout" value={payout.label} />
         <MiniStat
           label="Maturity"
@@ -269,6 +270,15 @@ export function BondCard({
           label="Face"
           value={`₹${formatINR(bond.faceValue)}`}
         />
+        {/* Zero-coupon / cumulative bonds redeem at a stated maturity value
+            (typically above face) — that's the whole point of the structure,
+            so surface it. Hidden for periodic bonds where it doesn't apply. */}
+        {paysAtMaturity && bond.maturityValue != null ? (
+          <MiniStat
+            label="Maturity Value"
+            value={`₹${formatINR(bond.maturityValue)}`}
+          />
+        ) : null}
         <MiniStat
           label="Min"
           value={`${bond.minOrderQty ?? 1}u`}

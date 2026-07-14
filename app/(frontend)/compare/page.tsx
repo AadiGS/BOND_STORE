@@ -11,6 +11,7 @@ import { Section } from '@/components/shared/Section'
 import { Button } from '@/components/ui/button'
 import { getBondByISIN } from '@/lib/bonds-query'
 import {
+  couponDisplay,
   formatINR,
   formatMonthYear,
   formatPct,
@@ -36,7 +37,9 @@ type Bond = Record<string, unknown> & {
   securityType?: string
   assetCoverRatio?: number
   payoutFrequency?: string
+  payoutStructure?: string
   couponRate?: number
+  maturityValue?: number
   faceValue?: number
   minOrderValue?: number
   minOrderQty?: number
@@ -206,14 +209,16 @@ export default async function ComparePage({ searchParams }: Props) {
                 <Row
                   label="Coupon"
                   width={width}
-                  values={bonds.map((b) =>
-                    b.couponRate != null ? `${formatPct(b.couponRate)}%` : '—',
+                  values={bonds.map(
+                    (b) => couponDisplay(b.couponRate, b.payoutStructure).value,
                   )}
                 />
                 <Row
-                  label="Payout Frequency"
+                  label="Payout"
                   width={width}
-                  values={bonds.map((b) => payoutLabel(b.payoutFrequency).label)}
+                  values={bonds.map(
+                    (b) => payoutLabel(b.payoutFrequency, b.payoutStructure).label,
+                  )}
                 />
                 <Row
                   label="Tenure Remaining"

@@ -19,7 +19,7 @@ import {
   queryBonds,
 } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
-import { formatDay, formatINR, formatPct } from '@/lib/format'
+import { formatDay, formatINR, formatPct, payoutLabel } from '@/lib/format'
 import { bondJsonLd } from '@/lib/structured-data'
 
 type Params = { params: Promise<{ slug: string }> }
@@ -150,13 +150,48 @@ export default async function BondDetailPage({ params }: Params) {
               <dd className="font-medium">₹{formatINR(bond.faceValue as number)}</dd>
             </div>
           ) : null}
-          {bond.couponRate ? (
+          {bond.payoutStructure === 'zero_coupon' ? (
+            <div>
+              <dt className="text-xs uppercase tracking-wider text-muted">
+                Coupon
+              </dt>
+              <dd className="font-medium">Zero Coupon (paid at maturity)</dd>
+            </div>
+          ) : bond.couponRate ? (
             <div>
               <dt className="text-xs uppercase tracking-wider text-muted">
                 Coupon rate
               </dt>
               <dd className="font-medium">
                 {formatPct(bond.couponRate as number)}% p.a.
+                {bond.payoutStructure === 'cumulative'
+                  ? ' (compounded, paid at maturity)'
+                  : ''}
+              </dd>
+            </div>
+          ) : null}
+          <div>
+            <dt className="text-xs uppercase tracking-wider text-muted">
+              Payout
+            </dt>
+            <dd className="font-medium">
+              {
+                payoutLabel(
+                  bond.payoutFrequency as string | undefined,
+                  bond.payoutStructure as string | undefined,
+                ).label
+              }
+            </dd>
+          </div>
+          {(bond.payoutStructure === 'zero_coupon' ||
+            bond.payoutStructure === 'cumulative') &&
+          bond.maturityValue != null ? (
+            <div>
+              <dt className="text-xs uppercase tracking-wider text-muted">
+                Maturity value
+              </dt>
+              <dd className="font-medium">
+                ₹{formatINR(bond.maturityValue as number)}
               </dd>
             </div>
           ) : null}
