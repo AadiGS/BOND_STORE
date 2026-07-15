@@ -2,6 +2,7 @@ import { Calendar, Coins, Shield, Wallet } from 'lucide-react'
 import Link from 'next/link'
 
 import {
+  compoundingLabel,
   couponDisplay,
   formatINR,
   formatMonthYear,
@@ -43,6 +44,7 @@ type Bond = Record<string, unknown> & {
   assetCoverRatio?: number
   payoutFrequency?: string
   payoutStructure?: string
+  compoundingFrequency?: string
   couponRate?: number
   maturityValue?: number
   faceValue?: number
@@ -174,6 +176,10 @@ export function BondCard({
   const paysAtMaturity =
     bond.payoutStructure === 'zero_coupon' ||
     bond.payoutStructure === 'cumulative'
+  const compounding =
+    bond.payoutStructure === 'cumulative'
+      ? compoundingLabel(bond.compoundingFrequency)
+      : null
   const minRupees = bond.minOrderValue
     ? bond.minOrderValue
     : (bond.pricePerBond ?? 0) * (bond.minOrderQty ?? 1)
@@ -257,6 +263,11 @@ export function BondCard({
       <div className="mt-4 grid grid-cols-2 gap-2 rounded-[var(--radius)] border border-border bg-foreground/[0.02] p-3 sm:grid-cols-3">
         <MiniStat label="Coupon" value={coupon.value} subtitle={coupon.subtitle} />
         <MiniStat label="Payout" value={payout.label} />
+        {/* Cumulative bonds: how interest compounds internally (informational).
+            Only shown when a real frequency is set. */}
+        {compounding ? (
+          <MiniStat label="Compounding" value={compounding} />
+        ) : null}
         <MiniStat
           label="Maturity"
           value={formatMonthYear(bond.maturityDate)}

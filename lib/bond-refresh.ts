@@ -91,6 +91,10 @@ export const refreshBondMath = <T extends AnyBond>(bond: T): T => {
         maturityDate,
         firstCouponDate,
         maturityValue,
+        payoutStructure:
+          typeof bond.payoutStructure === 'string'
+            ? bond.payoutStructure
+            : undefined,
       },
       settlement,
     )

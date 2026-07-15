@@ -5,7 +5,6 @@ import React, { useMemo } from 'react'
 
 import {
   calculateAccruedInterest,
-  calculateCompoundedValue,
   calculateCumulativeYTM,
   calculateCurrentYield,
   calculateYTM,
@@ -86,47 +85,20 @@ const compute = (raw: {
   if (!faceValue || !pricePerBond || !maturityDate) return out
 
   try {
-    if (payoutStructure === 'zero_coupon') {
-      // Maturity value not filled in yet -- normal mid-edit state, not an
-      // error. YTM against face value would be wrong (face value isn't the
+    // Zero-coupon AND cumulative bonds pay everything at maturity: YTM is
+    // price vs. the stated redemption value, independent of the coupon rate.
+    if (payoutStructure === 'zero_coupon' || payoutStructure === 'cumulative') {
+      // Redemption value not filled in yet -- normal mid-edit state, not an
+      // error. Computing off face value would be wrong (face value isn't the
       // redemption amount), so show "—" rather than a misleading number.
       if (maturityValue == null) return out
-      out.ytm = calculateYTM({
-        faceValue,
-        pricePerBond,
-        couponRate: 0,
-        couponFrequency: 'annual',
-        settlementDate,
-        maturityDate,
-        maturityValue,
-      })
-      return out
-    }
-
-    if (payoutStructure === 'cumulative') {
-      if (!payoutFrequency || couponRate == null || !issueDate) return out
-      const maturityValue = calculateCompoundedValue({
-        faceValue,
-        couponRate,
-        compoundingFrequency: payoutFrequency,
-        fromDate: issueDate,
-        toDate: maturityDate,
-      })
       out.ytm = calculateCumulativeYTM({
         pricePerBond,
         maturityValue,
         settlementDate,
         maturityDate,
       })
-      const accretedNow = calculateCompoundedValue({
-        faceValue,
-        couponRate,
-        compoundingFrequency: payoutFrequency,
-        fromDate: issueDate,
-        toDate: settlementDate,
-      })
-      out.acc = accretedNow - faceValue
-      // No periodic income and no next-coupon schedule on a cumulative bond.
+      // No interim cashflows on either structure.
       return out
     }
 

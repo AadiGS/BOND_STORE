@@ -103,9 +103,34 @@ export const couponDisplay = (
   }
   if (couponRate == null) return { value: '—' }
   if (payoutStructure === 'cumulative') {
-    return { value: `${formatPct(couponRate, 2)}%`, subtitle: 'compounded' }
+    // Label as "Cumulative", NOT "compounded" — we only know the contractual
+    // rate, not the compounding basis (9% annual != 9% quarterly), so we must
+    // not imply a specific compounded return here. The true return is the YTM,
+    // shown separately and derived from the redemption value.
+    return { value: `${formatPct(couponRate, 2)}%`, subtitle: 'Cumulative' }
   }
   return { value: `${formatPct(couponRate, 2)}%`, subtitle: 'p.a.' }
+}
+
+/**
+ * Human label for a cumulative bond's compounding frequency. Returns null
+ * when not applicable (unset, or the "na" value) so callers can omit the row.
+ */
+export const compoundingLabel = (freq?: string | null): string | null => {
+  switch (freq) {
+    case 'annual':
+      return 'Annually'
+    case 'semi_annual':
+      return 'Semi-annually'
+    case 'quarterly':
+      return 'Quarterly'
+    case 'monthly':
+      return 'Monthly'
+    case 'daily':
+      return 'Daily'
+    default:
+      return null
+  }
 }
 
 export const securityLabel = (

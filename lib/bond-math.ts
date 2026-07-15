@@ -528,8 +528,15 @@ export function bondSnapshotAt(
     couponFrequency: CouponFrequency
     maturityDate: Date
     firstCouponDate?: Date
-    /** Zero-coupon bonds only -- see calculateYTM. */
+    /** Zero-coupon / cumulative bonds only -- the stated redemption value. */
     maturityValue?: number
+    /**
+     * When 'zero_coupon' or 'cumulative', the entire return is a single
+     * terminal cashflow (maturityValue). YTM is computed from price vs. that
+     * value and there is no current yield or accrued (interim) interest. Any
+     * other value (or omitted) => periodic coupon bond.
+     */
+    payoutStructure?: string
   },
   settlementDate: Date,
 ): {
@@ -546,18 +553,43 @@ export function bondSnapshotAt(
     maturityDate,
     firstCouponDate,
     maturityValue,
+    payoutStructure,
   } = params
 
   const daysToMaturity = Math.max(0, dayDiff(settlementDate, maturityDate))
+  const paysAtMaturity =
+    payoutStructure === 'zero_coupon' || payoutStructure === 'cumulative'
+  const maturityInFuture =
+    !!maturityDate &&
+    stripTime(maturityDate).getTime() > stripTime(settlementDate).getTime()
+
+  // Zero-coupon / cumulative: single terminal cashflow, YTM from redemption
+  // value, no interim yield/accrual.
+  if (paysAtMaturity) {
+    let ytm: number | null = null
+    try {
+      if (
+        pricePerBond > 0 &&
+        typeof maturityValue === 'number' &&
+        maturityValue > 0 &&
+        maturityInFuture
+      ) {
+        ytm = calculateCumulativeYTM({
+          pricePerBond,
+          maturityValue,
+          settlementDate,
+          maturityDate,
+        })
+      }
+    } catch {
+      ytm = null
+    }
+    return { ytm, currentYield: null, accruedInterest: null, daysToMaturity }
+  }
 
   let ytm: number | null = null
   try {
-    if (
-      faceValue > 0 &&
-      pricePerBond > 0 &&
-      maturityDate &&
-      stripTime(maturityDate).getTime() > stripTime(settlementDate).getTime()
-    ) {
+    if (faceValue > 0 && pricePerBond > 0 && maturityInFuture) {
       ytm = calculateYTM({
         faceValue,
         pricePerBond,

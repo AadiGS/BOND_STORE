@@ -19,7 +19,13 @@ import {
   queryBonds,
 } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
-import { formatDay, formatINR, formatPct, payoutLabel } from '@/lib/format'
+import {
+  compoundingLabel,
+  formatDay,
+  formatINR,
+  formatPct,
+  payoutLabel,
+} from '@/lib/format'
 import { bondJsonLd } from '@/lib/structured-data'
 
 type Params = { params: Promise<{ slug: string }> }
@@ -163,10 +169,18 @@ export default async function BondDetailPage({ params }: Params) {
                 Coupon rate
               </dt>
               <dd className="font-medium">
-                {formatPct(bond.couponRate as number)}% p.a.
-                {bond.payoutStructure === 'cumulative'
-                  ? ' (compounded, paid at maturity)'
-                  : ''}
+                {formatPct(bond.couponRate as number)}%
+                {bond.payoutStructure === 'cumulative' ? '' : ' p.a.'}
+              </dd>
+            </div>
+          ) : null}
+          {bond.payoutStructure === 'cumulative' ? (
+            <div>
+              <dt className="text-xs uppercase tracking-wider text-muted">
+                Interest type
+              </dt>
+              <dd className="font-medium">
+                Cumulative (interest paid at maturity)
               </dd>
             </div>
           ) : null}
@@ -183,6 +197,17 @@ export default async function BondDetailPage({ params }: Params) {
               }
             </dd>
           </div>
+          {bond.payoutStructure === 'cumulative' &&
+          compoundingLabel(bond.compoundingFrequency as string | undefined) ? (
+            <div>
+              <dt className="text-xs uppercase tracking-wider text-muted">
+                Compounding
+              </dt>
+              <dd className="font-medium">
+                {compoundingLabel(bond.compoundingFrequency as string)}
+              </dd>
+            </div>
+          ) : null}
           {(bond.payoutStructure === 'zero_coupon' ||
             bond.payoutStructure === 'cumulative') &&
           bond.maturityValue != null ? (

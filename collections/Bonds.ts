@@ -33,7 +33,6 @@ const audit = createAuditHooks(
 import { validateMaxLen } from '../globals/_validators'
 import {
   calculateAccruedInterest,
-  calculateCompoundedValue,
   calculateCumulativeYTM,
   calculateCurrentYield,
   calculateYTM,
@@ -92,6 +91,7 @@ type BondData = Record<string, unknown> & {
   couponRate?: number
   payoutStructure?: string
   payoutFrequency?: CouponFrequency
+  compoundingFrequency?: string
   minOrderQty?: number
   minOrderValue?: number
   priceAsOf?: string | Date
@@ -275,70 +275,49 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
     !!d.payoutFrequency &&
     !!d.settlementDate &&
     !!d.maturityDate
-  const canComputeZeroCoupon =
+  // Zero-coupon AND cumulative bonds pay everything at redemption: the whole
+  // return is a single terminal cashflow (the stated redemption / maturity
+  // value), so YTM is purely price vs. that value and is INDEPENDENT of the
+  // coupon rate. On a cumulative bond the coupon rate and compounding
+  // frequency are contractual detail shown to the investor — never inputs to
+  // the YTM (which is why we don't derive one from the other here).
+  const canComputeAtMaturity =
     typeof d.faceValue === 'number' &&
     typeof d.pricePerBond === 'number' &&
     typeof d.maturityValue === 'number' &&
-    d.payoutStructure === 'zero_coupon' &&
-    !!d.settlementDate &&
-    !!d.maturityDate
-  const canComputeCumulative =
-    typeof d.faceValue === 'number' &&
-    typeof d.pricePerBond === 'number' &&
-    typeof d.couponRate === 'number' &&
-    d.payoutStructure === 'cumulative' &&
-    !!d.payoutFrequency &&
-    !!d.issueDate &&
+    (d.payoutStructure === 'zero_coupon' ||
+      d.payoutStructure === 'cumulative') &&
     !!d.settlementDate &&
     !!d.maturityDate
 
-  if (canComputeCumulative) {
-    // Cumulative: no periodic payouts, so there's no coupon schedule to
-    // build. Interest compounds (at payoutFrequency, doubling as the
-    // compounding frequency here) from issueDate into a single redemption
-    // cashflow at maturity. YTM discounts that one cashflow from settlement.
-    const issue = new Date(d.issueDate as string | Date)
+  if (canComputeAtMaturity) {
     const settlement = new Date(d.settlementDate as string | Date)
     const maturity = new Date(d.maturityDate as string | Date)
-    const compoundingFrequency = d.payoutFrequency as CouponFrequency
-
     try {
-      const maturityValue = calculateCompoundedValue({
-        faceValue: d.faceValue!,
-        couponRate: d.couponRate!,
-        compoundingFrequency,
-        fromDate: issue,
-        toDate: maturity,
-      })
       d.ytmComputed = Number(
         calculateCumulativeYTM({
           pricePerBond: d.pricePerBond!,
-          maturityValue,
+          maturityValue: d.maturityValue!,
           settlementDate: settlement,
           maturityDate: maturity,
         }).toFixed(4),
       )
-      const accretedNow = calculateCompoundedValue({
-        faceValue: d.faceValue!,
-        couponRate: d.couponRate!,
-        compoundingFrequency,
-        fromDate: issue,
-        toDate: settlement,
-      })
-      d.accruedInterestComputed = Number(
-        (accretedNow - d.faceValue!).toFixed(4),
-      )
     } catch (err) {
       logger.error(
         { err, isin: d.isin },
-        'Cumulative-bond YTM computation failed; leaving ytmComputed null.',
+        'At-maturity (zero-coupon / cumulative) YTM computation failed; leaving ytmComputed null.',
       )
       d.ytmComputed = null
-      d.accruedInterestComputed = null
     }
-    // No periodic income and no next-coupon schedule on a cumulative bond.
+    // No interim cashflows: there is no current yield, and interest is not
+    // paid out along the way (it is realised only at redemption).
     d.currentYieldComputed = null
-  } else if (canComputeCoupon || canComputeZeroCoupon) {
+    d.accruedInterestComputed = null
+    d.daysToNextCouponComputed = null
+    d.nextCouponDateComputed = null
+  } else if (canComputeCoupon) {
+    // Fixed-periodic coupon bond: full cashflow-schedule YTM plus current
+    // yield, accrued interest, and next-coupon tracking.
     const settlement = new Date(d.settlementDate as string | Date)
     const maturity = new Date(d.maturityDate as string | Date)
     const firstCoupon = d.firstCouponDate
@@ -350,12 +329,11 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
         calculateYTM({
           faceValue: d.faceValue!,
           pricePerBond: d.pricePerBond!,
-          couponRate: canComputeZeroCoupon ? 0 : d.couponRate!,
+          couponRate: d.couponRate!,
           couponFrequency: (d.payoutFrequency ?? 'annual') as CouponFrequency,
           settlementDate: settlement,
           maturityDate: maturity,
           firstCouponDate: firstCoupon,
-          maturityValue: canComputeZeroCoupon ? d.maturityValue : undefined,
         }).toFixed(4),
       )
     } catch (err) {
@@ -366,63 +344,49 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
       d.ytmComputed = null
     }
 
-    if (canComputeCoupon) {
-      try {
-        const cy = calculateCurrentYield({
-          couponRate: d.couponRate!,
-          faceValue: d.faceValue!,
-          pricePerBond: d.pricePerBond!,
-        })
-        d.currentYieldComputed = cy === null ? null : Number(cy.toFixed(4))
-      } catch (err) {
-        logger.error(
-          { err, isin: d.isin },
-          'Current yield computation failed.',
-        )
-        d.currentYieldComputed = null
-      }
-
-      try {
-        const monthsPerPeriod = FREQUENCY_MONTHS[d.payoutFrequency!]
-        const lastCoupon = firstCoupon
-          ? addCalendarMonths(firstCoupon, -monthsPerPeriod)
-          : new Date(d.issueDate as string | Date)
-        const acc = calculateAccruedInterest({
-          faceValue: d.faceValue!,
-          couponRate: d.couponRate!,
-          couponFrequency: d.payoutFrequency!,
-          lastCouponDate: lastCoupon,
-          settlementDate: settlement,
-        })
-        d.accruedInterestComputed = acc === null ? null : Number(acc.toFixed(4))
-      } catch (err) {
-        logger.error(
-          { err, isin: d.isin },
-          'Accrued interest computation failed.',
-        )
-        d.accruedInterestComputed = null
-      }
-
-      try {
-        if (firstCoupon) {
-          const next = daysToNextCoupon({
-            couponFrequency: d.payoutFrequency!,
-            firstCouponDate: firstCoupon,
-            settlementDate: settlement,
-            maturityDate: maturity,
-          })
-          d.daysToNextCouponComputed = next.daysToNext
-          d.nextCouponDateComputed = next.nextCouponDate.toISOString()
-        }
-      } catch (err) {
-        logger.error(
-          { err, isin: d.isin },
-          'Next-coupon computation failed.',
-        )
-      }
-    } else {
+    try {
+      const cy = calculateCurrentYield({
+        couponRate: d.couponRate!,
+        faceValue: d.faceValue!,
+        pricePerBond: d.pricePerBond!,
+      })
+      d.currentYieldComputed = cy === null ? null : Number(cy.toFixed(4))
+    } catch (err) {
+      logger.error({ err, isin: d.isin }, 'Current yield computation failed.')
       d.currentYieldComputed = null
+    }
+
+    try {
+      const monthsPerPeriod = FREQUENCY_MONTHS[d.payoutFrequency!]
+      const lastCoupon = firstCoupon
+        ? addCalendarMonths(firstCoupon, -monthsPerPeriod)
+        : new Date(d.issueDate as string | Date)
+      const acc = calculateAccruedInterest({
+        faceValue: d.faceValue!,
+        couponRate: d.couponRate!,
+        couponFrequency: d.payoutFrequency!,
+        lastCouponDate: lastCoupon,
+        settlementDate: settlement,
+      })
+      d.accruedInterestComputed = acc === null ? null : Number(acc.toFixed(4))
+    } catch (err) {
+      logger.error({ err, isin: d.isin }, 'Accrued interest computation failed.')
       d.accruedInterestComputed = null
+    }
+
+    try {
+      if (firstCoupon) {
+        const next = daysToNextCoupon({
+          couponFrequency: d.payoutFrequency!,
+          firstCouponDate: firstCoupon,
+          settlementDate: settlement,
+          maturityDate: maturity,
+        })
+        d.daysToNextCouponComputed = next.daysToNext
+        d.nextCouponDateComputed = next.nextCouponDate.toISOString()
+      }
+    } catch (err) {
+      logger.error({ err, isin: d.isin }, 'Next-coupon computation failed.')
     }
   }
 
@@ -510,6 +474,23 @@ const payoutFrequencyOptions = [
   { label: 'Annual', value: 'annual' },
 ]
 
+// How interest grows internally on a cumulative bond (distinct from payout
+// frequency, which for cumulative is always "at maturity"). OPTIONAL and
+// purely informational — NOT an input to the YTM (which comes from price vs.
+// the stated redemption value). Indian issuers (REC, NABARD, L&T, Tata
+// Capital, Edel, etc.) usually publish only Coupon -> Redemption Value and
+// never state the compounding basis, so leaving this blank (NULL) is the
+// normal case and means "issuer does not specify". There is deliberately no
+// "N/A" option: compounding DOES apply to a cumulative bond, it's just
+// unpublished — asserting "not applicable" would be false.
+const compoundingFrequencyOptions = [
+  { label: 'Annual', value: 'annual' },
+  { label: 'Semi-Annual', value: 'semi_annual' },
+  { label: 'Quarterly', value: 'quarterly' },
+  { label: 'Monthly', value: 'monthly' },
+  { label: 'Daily', value: 'daily' },
+]
+
 const ratingAgencyOptions = [
   { label: 'CRISIL', value: 'crisil' },
   { label: 'ICRA', value: 'icra' },
@@ -541,20 +522,19 @@ const couponSection: Field[] = [
         options: payoutFrequencyOptions,
         admin: {
           description:
-            'For periodic payouts, how often interest is paid out. For a Cumulative bond, this is the compounding frequency instead — interest is not paid until maturity.',
-          condition: (_data, siblingData) =>
-            (siblingData as SiblingPayout)?.payoutStructure !== 'zero_coupon',
+            'How often interest is actually PAID OUT to the investor. Periodic bonds only. Zero-coupon and cumulative bonds pay everything at maturity, so this is hidden for them (their card shows "At Maturity").',
+          condition: (_data, siblingData) => {
+            const s = (siblingData as SiblingPayout)?.payoutStructure
+            return s === 'fixed_periodic' || s === 'variable_periodic'
+          },
         },
         validate: (
           value: unknown,
           { siblingData }: { siblingData: SiblingPayout },
         ) => {
-          if (
-            siblingData?.payoutStructure &&
-            siblingData.payoutStructure !== 'zero_coupon' &&
-            !value
-          ) {
-            return 'Payout frequency is required for non-zero-coupon bonds.'
+          const s = siblingData?.payoutStructure
+          if ((s === 'fixed_periodic' || s === 'variable_periodic') && !value) {
+            return 'Payout frequency is required for periodic bonds.'
           }
           return true
         },
@@ -564,10 +544,34 @@ const couponSection: Field[] = [
         type: 'number',
         admin: {
           description:
-            'Annual coupon rate as a percentage. e.g. 9.25 for 9.25% p.a. For a Cumulative bond, this is the rate compounded into the maturity/redemption value.',
+            'Contractual annual interest rate as a percentage, e.g. 9.25 for 9.25% p.a. For a Cumulative bond this is the stated rate that accrues to maturity (shown for reference — it is NOT used to compute YTM). Never enter YTM here.',
+          condition: (_data, siblingData) => {
+            const s = (siblingData as SiblingPayout)?.payoutStructure
+            return s === 'fixed_periodic' || s === 'cumulative'
+          },
+        },
+        validate: (
+          value: unknown,
+          { siblingData }: { siblingData: SiblingPayout },
+        ) => {
+          const s = siblingData?.payoutStructure
+          if (
+            (s === 'fixed_periodic' || s === 'cumulative') &&
+            (value === undefined || value === null || value === '')
+          ) {
+            return 'Coupon rate is required for fixed-periodic and cumulative bonds.'
+          }
+          return true
+        },
+      },
+      {
+        name: 'compoundingFrequency',
+        type: 'select',
+        options: compoundingFrequencyOptions,
+        admin: {
+          description:
+            'Cumulative bonds only, OPTIONAL. How interest compounds internally between issue and maturity. Leave BLANK if the offer document does not state it (the usual case for Indian cumulative NCDs) — blank means "not specified", not "not applicable". Informational only; does NOT affect the YTM, which is derived from price vs. redemption value.',
           condition: (_data, siblingData) =>
-            (siblingData as SiblingPayout)?.payoutStructure ===
-              'fixed_periodic' ||
             (siblingData as SiblingPayout)?.payoutStructure === 'cumulative',
         },
       },
@@ -579,6 +583,8 @@ const couponSection: Field[] = [
           { label: 'Floating', value: 'floating' },
         ],
         admin: {
+          description:
+            'Whether the coupon rate is fixed or floating. Not applicable to zero-coupon bonds.',
           condition: (_data, siblingData) =>
             (siblingData as SiblingPayout)?.payoutStructure !== 'zero_coupon',
         },
@@ -586,11 +592,9 @@ const couponSection: Field[] = [
           value: unknown,
           { siblingData }: { siblingData: SiblingPayout },
         ) => {
-          if (
-            siblingData?.payoutStructure &&
-            siblingData.payoutStructure !== 'zero_coupon' &&
-            !value
-          ) {
+          const s = siblingData?.payoutStructure
+          // Required for the periodic structures; optional for cumulative.
+          if ((s === 'fixed_periodic' || s === 'variable_periodic') && !value) {
             return 'Coupon basis is required for periodic payout structures.'
           }
           return true
@@ -758,24 +762,27 @@ const pricingSection: Field[] = [
   },
   {
     name: 'maturityValue',
+    label: 'Redemption / Maturity Value',
     type: 'number',
     admin: {
       description:
-        'Zero Coupon bonds only. The amount actually paid to the investor at maturity (the stated redemption/maturity value) — NOT face value. YTM for a zero-coupon bond is computed from price vs. this number; leaving it blank (or reusing face value) produces a wrong, sometimes negative, yield.',
-      condition: (data) =>
-        (data as { payoutStructure?: string })?.payoutStructure ===
-        'zero_coupon',
+        'Zero-coupon and cumulative bonds only. The total amount actually paid to the investor at maturity (principal + all accumulated interest) — NOT the face value. YTM for these bonds is computed from price vs. this number and is independent of the coupon rate; leaving it blank (or reusing face value) produces a wrong, sometimes negative, yield.',
+      condition: (data) => {
+        const s = (data as { payoutStructure?: string })?.payoutStructure
+        return s === 'zero_coupon' || s === 'cumulative'
+      },
     },
     validate: (
       value: unknown,
       { data }: { data: { payoutStructure?: string } },
     ) => {
-      if (data?.payoutStructure === 'zero_coupon') {
+      const s = data?.payoutStructure
+      if (s === 'zero_coupon' || s === 'cumulative') {
         if (value === undefined || value === null || value === '') {
-          return 'Maturity value is required for zero-coupon bonds — YTM cannot be computed from face value alone.'
+          return 'Redemption / maturity value is required for zero-coupon and cumulative bonds — YTM cannot be computed without it.'
         }
         if (typeof value === 'number' && value <= 0) {
-          return 'Maturity value must be positive.'
+          return 'Redemption / maturity value must be positive.'
         }
       }
       return true
