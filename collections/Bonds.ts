@@ -31,14 +31,7 @@ const audit = createAuditHooks(
   },
 )
 import { validateMaxLen } from '../globals/_validators'
-import {
-  calculateAccruedInterest,
-  calculateCumulativeYTM,
-  calculateCurrentYield,
-  calculateYTM,
-  daysToNextCoupon,
-  type CouponFrequency,
-} from '../lib/bond-math'
+import { type CouponFrequency, getSettlementDate } from '../lib/bond-math'
 import { logger } from '../lib/logger'
 import { slugify } from '../lib/slugify'
 import { truncateAtWord } from '../lib/text-utils'
@@ -92,6 +85,9 @@ type BondData = Record<string, unknown> & {
   payoutStructure?: string
   payoutFrequency?: CouponFrequency
   compoundingFrequency?: string
+  targetYtm?: number
+  recordDateOffsetDays?: number
+  couponRateSchedule?: Array<{ effectiveFrom?: string | Date; couponRate?: number }>
   minOrderQty?: number
   minOrderValue?: number
   priceAsOf?: string | Date
@@ -168,16 +164,6 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
     d.slug = slugify(d.displayName)
   }
 
-  if (
-    (d.minOrderValue === undefined || d.minOrderValue === null) &&
-    typeof d.pricePerBond === 'number' &&
-    typeof d.minOrderQty === 'number' &&
-    d.pricePerBond > 0 &&
-    d.minOrderQty > 0
-  ) {
-    d.minOrderValue = d.pricePerBond * d.minOrderQty
-  }
-
   if (!d.priceAsOf) {
     d.priceAsOf = new Date().toISOString()
   }
@@ -238,11 +224,10 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
     }
   }
 
-  // Default settlement to T+2 calendar days from today.
+  // Default settlement to T+2 via the shared helper (informational only — the
+  // pricing engine always prices to getSettlementDate(), never this field).
   if (!d.settlementDate) {
-    const t2 = new Date()
-    t2.setDate(t2.getDate() + 2)
-    d.settlementDate = t2.toISOString()
+    d.settlementDate = getSettlementDate().toISOString()
   }
 
   // Derive firstCouponDate from issueDate + one period when missing.
@@ -266,128 +251,23 @@ const computeAutoFieldsAndValidate: CollectionBeforeValidateHook = async ({
     }
   }
 
-  // Compute yields if inputs allow.
-  const canComputeCoupon =
-    typeof d.faceValue === 'number' &&
+  // Price is written ONLY by the daily price-refresh job (/api/cron/price-refresh),
+  // never here — pricePerBond is a derived, read-only field and Target YTM is the
+  // only source of truth. The hook just mirrors that into ytmComputed so sorts,
+  // filters, and the frontend keep working. The admin's Live Price Preview shows
+  // the derived price live via the shared Pricing Engine.
+  d.ytmComputed =
+    typeof d.targetYtm === 'number' ? Number(d.targetYtm.toFixed(4)) : null
+
+  // minOrderValue tracks the published (approved) price once one exists.
+  if (
+    (d.minOrderValue === undefined || d.minOrderValue === null) &&
     typeof d.pricePerBond === 'number' &&
-    typeof d.couponRate === 'number' &&
-    d.payoutStructure === 'fixed_periodic' &&
-    !!d.payoutFrequency &&
-    !!d.settlementDate &&
-    !!d.maturityDate
-  // Zero-coupon AND cumulative bonds pay everything at redemption: the whole
-  // return is a single terminal cashflow (the stated redemption / maturity
-  // value), so YTM is purely price vs. that value and is INDEPENDENT of the
-  // coupon rate. On a cumulative bond the coupon rate and compounding
-  // frequency are contractual detail shown to the investor — never inputs to
-  // the YTM (which is why we don't derive one from the other here).
-  const canComputeAtMaturity =
-    typeof d.faceValue === 'number' &&
-    typeof d.pricePerBond === 'number' &&
-    typeof d.maturityValue === 'number' &&
-    (d.payoutStructure === 'zero_coupon' ||
-      d.payoutStructure === 'cumulative') &&
-    !!d.settlementDate &&
-    !!d.maturityDate
-
-  if (canComputeAtMaturity) {
-    const settlement = new Date(d.settlementDate as string | Date)
-    const maturity = new Date(d.maturityDate as string | Date)
-    try {
-      d.ytmComputed = Number(
-        calculateCumulativeYTM({
-          pricePerBond: d.pricePerBond!,
-          maturityValue: d.maturityValue!,
-          settlementDate: settlement,
-          maturityDate: maturity,
-        }).toFixed(4),
-      )
-    } catch (err) {
-      logger.error(
-        { err, isin: d.isin },
-        'At-maturity (zero-coupon / cumulative) YTM computation failed; leaving ytmComputed null.',
-      )
-      d.ytmComputed = null
-    }
-    // No interim cashflows: there is no current yield, and interest is not
-    // paid out along the way (it is realised only at redemption).
-    d.currentYieldComputed = null
-    d.accruedInterestComputed = null
-    d.daysToNextCouponComputed = null
-    d.nextCouponDateComputed = null
-  } else if (canComputeCoupon) {
-    // Fixed-periodic coupon bond: full cashflow-schedule YTM plus current
-    // yield, accrued interest, and next-coupon tracking.
-    const settlement = new Date(d.settlementDate as string | Date)
-    const maturity = new Date(d.maturityDate as string | Date)
-    const firstCoupon = d.firstCouponDate
-      ? new Date(d.firstCouponDate as string | Date)
-      : undefined
-
-    try {
-      d.ytmComputed = Number(
-        calculateYTM({
-          faceValue: d.faceValue!,
-          pricePerBond: d.pricePerBond!,
-          couponRate: d.couponRate!,
-          couponFrequency: (d.payoutFrequency ?? 'annual') as CouponFrequency,
-          settlementDate: settlement,
-          maturityDate: maturity,
-          firstCouponDate: firstCoupon,
-        }).toFixed(4),
-      )
-    } catch (err) {
-      logger.error(
-        { err, isin: d.isin },
-        'YTM computation failed; leaving ytmComputed null.',
-      )
-      d.ytmComputed = null
-    }
-
-    try {
-      const cy = calculateCurrentYield({
-        couponRate: d.couponRate!,
-        faceValue: d.faceValue!,
-        pricePerBond: d.pricePerBond!,
-      })
-      d.currentYieldComputed = cy === null ? null : Number(cy.toFixed(4))
-    } catch (err) {
-      logger.error({ err, isin: d.isin }, 'Current yield computation failed.')
-      d.currentYieldComputed = null
-    }
-
-    try {
-      const monthsPerPeriod = FREQUENCY_MONTHS[d.payoutFrequency!]
-      const lastCoupon = firstCoupon
-        ? addCalendarMonths(firstCoupon, -monthsPerPeriod)
-        : new Date(d.issueDate as string | Date)
-      const acc = calculateAccruedInterest({
-        faceValue: d.faceValue!,
-        couponRate: d.couponRate!,
-        couponFrequency: d.payoutFrequency!,
-        lastCouponDate: lastCoupon,
-        settlementDate: settlement,
-      })
-      d.accruedInterestComputed = acc === null ? null : Number(acc.toFixed(4))
-    } catch (err) {
-      logger.error({ err, isin: d.isin }, 'Accrued interest computation failed.')
-      d.accruedInterestComputed = null
-    }
-
-    try {
-      if (firstCoupon) {
-        const next = daysToNextCoupon({
-          couponFrequency: d.payoutFrequency!,
-          firstCouponDate: firstCoupon,
-          settlementDate: settlement,
-          maturityDate: maturity,
-        })
-        d.daysToNextCouponComputed = next.daysToNext
-        d.nextCouponDateComputed = next.nextCouponDate.toISOString()
-      }
-    } catch (err) {
-      logger.error({ err, isin: d.isin }, 'Next-coupon computation failed.')
-    }
+    typeof d.minOrderQty === 'number' &&
+    d.pricePerBond > 0 &&
+    d.minOrderQty > 0
+  ) {
+    d.minOrderValue = d.pricePerBond * d.minOrderQty
   }
 
   // Auto-generate SEO when fields are empty.
@@ -600,6 +480,20 @@ const couponSection: Field[] = [
           return true
         },
       },
+      {
+        name: 'recordDateOffsetDays',
+        label: 'Record Date Offset (days before interest payment)',
+        type: 'number',
+        defaultValue: 15,
+        admin: {
+          description:
+            'Record date = interest payment date − this many days. Periodic bonds only. Record dates are generated automatically from this offset for every coupon — you never enter them by hand.',
+          condition: (_data, siblingData) => {
+            const s = (siblingData as SiblingPayout)?.payoutStructure
+            return s === 'fixed_periodic' || s === 'variable_periodic'
+          },
+        },
+      },
     ],
   },
   {
@@ -611,6 +505,38 @@ const couponSection: Field[] = [
         'Only used when payout structure is Variable Periodic. Hidden otherwise.',
     },
     fields: [
+      {
+        name: 'couponRateSchedule',
+        type: 'array',
+        label: 'Variable coupon schedule (effective date → rate)',
+        labels: { singular: 'Rate step', plural: 'Coupon rate schedule' },
+        admin: {
+          description:
+            'THE pricing input for Variable Periodic bonds. Add one row per rate change: the Effective Date and the annual Coupon Rate (%) that applies FROM that date. Each coupon uses the rate in effect at the start of its interest period. Everything else — full schedule, record dates, remaining cashflows, redemption — is generated automatically. (The formula/benchmark fields below are descriptive only and do not affect the price.)',
+          condition: (_data, siblingData) =>
+            (siblingData as SiblingPayout)?.payoutStructure ===
+            'variable_periodic',
+        },
+        validate: (
+          value: unknown,
+          { siblingData }: { siblingData: SiblingPayout },
+        ) => {
+          if (siblingData?.payoutStructure !== 'variable_periodic') return true
+          if (!Array.isArray(value) || value.length === 0) {
+            return 'Add at least one effective-date → coupon-rate row for a Variable Periodic bond.'
+          }
+          return true
+        },
+        fields: [
+          { name: 'effectiveFrom', type: 'date', required: true },
+          {
+            name: 'couponRate',
+            type: 'number',
+            required: true,
+            admin: { description: 'Annual coupon rate %, e.g. 8.5 for 8.5% p.a.' },
+          },
+        ],
+      },
       {
         name: 'couponFormula',
         type: 'richText',
@@ -752,12 +678,21 @@ const pricingSection: Field[] = [
     },
   },
   {
-    name: 'pricePerBond',
+    name: 'targetYtm',
+    label: 'Target YTM (%)',
     type: 'number',
-    required: true,
     admin: {
       description:
-        'Indicative price per bond in INR. Frontend must render this with an "indicative" marker.',
+        'THE source of truth for pricing. Enter the target yield to maturity as a percentage (e.g. 8.9 for 8.9%). Today’s price is DERIVED from this, the current date, and the remaining cashflows — it changes daily while this stays fixed. Never enter a price directly. (Leave blank only on legacy rows until you populate them.)',
+    },
+  },
+  {
+    name: 'pricePerBond',
+    type: 'number',
+    admin: {
+      readOnly: true,
+      description:
+        'Derived, read-only. Updated automatically every day after market close by the price-refresh job (computed from Target YTM via the Pricing Engine). Target YTM is the only source of truth — to change the price, change the Target YTM. (A manual price-override capability, if ever needed, will be added as an explicit future feature rather than by editing this derived field.)',
     },
   },
   {

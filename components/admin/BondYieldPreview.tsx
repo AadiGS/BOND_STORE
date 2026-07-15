@@ -3,31 +3,15 @@
 import { useFormFields } from '@payloadcms/ui'
 import React, { useMemo } from 'react'
 
+import { bondPriceAt, getSettlementDate } from '../../lib/bond-math'
 import {
-  calculateAccruedInterest,
-  calculateCumulativeYTM,
-  calculateCurrentYield,
-  calculateYTM,
-  daysToNextCoupon,
+  addMonths,
+  type BondCashflowInput,
   type CouponFrequency,
-} from '../../lib/bond-math'
-
-const FREQUENCY_MONTHS: Record<CouponFrequency, number> = {
-  monthly: 1,
-  quarterly: 3,
-  semi_annual: 6,
-  annual: 12,
-}
-
-const addCalendarMonths = (d: Date, months: number): Date => {
-  const out = new Date(d)
-  const day = out.getDate()
-  out.setDate(1)
-  out.setMonth(out.getMonth() + months)
-  const lastDay = new Date(out.getFullYear(), out.getMonth() + 1, 0).getDate()
-  out.setDate(Math.min(day, lastDay))
-  return out
-}
+  FREQUENCY_MONTHS,
+  generateSchedule,
+  type ScheduledCashflow,
+} from '../../lib/cashflow-generator'
 
 const parseDate = (v: unknown): Date | null => {
   if (!v || (typeof v !== 'string' && !(v instanceof Date))) return null
@@ -42,101 +26,136 @@ const parseNum = (v: unknown): number | null => {
 }
 
 type Computed = {
+  price: number | null
   ytm: number | null
   cy: number | null
   acc: number | null
-  next: ReturnType<typeof daysToNextCoupon> | null
-  error: string | null
+  nextCouponDate: Date | null
+  daysToNextCoupon: number | null
+  couponsRemaining: number | null
+  schedule: ScheduledCashflow[]
+  settlement: Date
+  note: string | null
 }
 
-const compute = (raw: {
+const parseSchedule = (
+  json: unknown,
+): { effectiveFrom?: string | Date | null; couponRate?: number | null }[] => {
+  if (typeof json !== 'string' || json.length === 0) return []
+  try {
+    const rows = JSON.parse(json) as Array<{
+      effectiveFrom?: unknown
+      couponRate?: unknown
+    }>
+    if (!Array.isArray(rows)) return []
+    return rows.map((r) => ({
+      effectiveFrom:
+        typeof r.effectiveFrom === 'string' ? r.effectiveFrom : null,
+      couponRate: parseNum(r.couponRate),
+    }))
+  } catch {
+    return []
+  }
+}
+
+const build = (raw: {
   faceValue: unknown
-  pricePerBond: unknown
-  maturityValue: unknown
   couponRate: unknown
+  maturityValue: unknown
   payoutStructure: unknown
   payoutFrequency: unknown
-  settlementDate: unknown
   firstCouponDate: unknown
   maturityDate: unknown
   issueDate: unknown
+  recordDateOffsetDays: unknown
+  targetYtm: unknown
+  couponRateScheduleJson: unknown
 }): Computed => {
-  const out: Computed = { ytm: null, cy: null, acc: null, next: null, error: null }
+  const settlement = getSettlementDate()
+  const out: Computed = {
+    price: null,
+    ytm: null,
+    cy: null,
+    acc: null,
+    nextCouponDate: null,
+    daysToNextCoupon: null,
+    couponsRemaining: null,
+    schedule: [],
+    settlement,
+    note: null,
+  }
 
   const faceValue = parseNum(raw.faceValue)
-  const pricePerBond = parseNum(raw.pricePerBond)
-  const maturityValue = parseNum(raw.maturityValue)
   const couponRate = parseNum(raw.couponRate)
-  const payoutFrequency = (typeof raw.payoutFrequency === 'string'
-    ? raw.payoutFrequency
-    : null) as CouponFrequency | null
+  const maturityValue = parseNum(raw.maturityValue)
+  const targetYtm = parseNum(raw.targetYtm)
+  const recordDateOffsetDays = parseNum(raw.recordDateOffsetDays)
   const payoutStructure =
     typeof raw.payoutStructure === 'string' ? raw.payoutStructure : null
-
-  let settlementDate = parseDate(raw.settlementDate)
-  if (!settlementDate) {
-    settlementDate = new Date()
-    settlementDate.setDate(settlementDate.getDate() + 2)
-  }
+  const couponFrequency = (typeof raw.payoutFrequency === 'string'
+    ? raw.payoutFrequency
+    : null) as CouponFrequency | null
   const maturityDate = parseDate(raw.maturityDate)
   const issueDate = parseDate(raw.issueDate)
+
+  // Mirror the collection hook: derive firstCouponDate from issue + one period
+  // when it's not set, so the preview matches what will be saved.
   let firstCouponDate = parseDate(raw.firstCouponDate)
+  if (!firstCouponDate && issueDate && couponFrequency) {
+    firstCouponDate = addMonths(issueDate, FREQUENCY_MONTHS[couponFrequency])
+  }
 
-  if (!faceValue || !pricePerBond || !maturityDate) return out
+  const bond: BondCashflowInput & { targetYtm?: number | null } = {
+    payoutStructure,
+    faceValue,
+    couponRate,
+    couponFrequency,
+    firstCouponDate,
+    maturityDate,
+    recordDateOffsetDays,
+    maturityValue,
+    targetYtm,
+    couponRateSchedule: parseSchedule(raw.couponRateScheduleJson),
+  }
 
-  try {
-    // Zero-coupon AND cumulative bonds pay everything at maturity: YTM is
-    // price vs. the stated redemption value, independent of the coupon rate.
-    if (payoutStructure === 'zero_coupon' || payoutStructure === 'cumulative') {
-      // Redemption value not filled in yet -- normal mid-edit state, not an
-      // error. Computing off face value would be wrong (face value isn't the
-      // redemption amount), so show "—" rather than a misleading number.
-      if (maturityValue == null) return out
-      out.ytm = calculateCumulativeYTM({
-        pricePerBond,
-        maturityValue,
-        settlementDate,
-        maturityDate,
-      })
-      // No interim cashflows on either structure.
-      return out
-    }
+  if (targetYtm == null) {
+    out.note = 'Enter a Target YTM to see the derived price.'
+    return out
+  }
+  if (!maturityDate) return out
 
-    if (!payoutFrequency || couponRate == null) return out
-    if (!firstCouponDate && issueDate) {
-      firstCouponDate = addCalendarMonths(issueDate, FREQUENCY_MONTHS[payoutFrequency])
-    }
-    if (!firstCouponDate) return out
+  const priced = bondPriceAt(bond, settlement)
+  out.price = priced.price
+  out.ytm = targetYtm
+  out.cy = priced.currentYield
+  out.acc = priced.accruedInterest
+  out.nextCouponDate = priced.nextCouponDate
+  out.daysToNextCoupon = priced.daysToNextCoupon
 
-    out.ytm = calculateYTM({
-      faceValue,
-      pricePerBond,
-      couponRate,
-      couponFrequency: payoutFrequency,
-      settlementDate,
-      maturityDate,
-      firstCouponDate,
-    })
-    out.cy = calculateCurrentYield({ couponRate, faceValue, pricePerBond })
-    const lastCoupon = addCalendarMonths(
-      firstCouponDate,
-      -FREQUENCY_MONTHS[payoutFrequency],
-    )
-    out.acc = calculateAccruedInterest({
-      faceValue,
-      couponRate,
-      couponFrequency: payoutFrequency,
-      lastCouponDate: lastCoupon,
-      settlementDate,
-    })
-    out.next = daysToNextCoupon({
-      couponFrequency: payoutFrequency,
-      firstCouponDate,
-      settlementDate,
-      maturityDate,
-    })
-  } catch (err) {
-    out.error = err instanceof Error ? err.message : 'Computation failed.'
+  // Full schedule (with record dates) generated on the fly — never persisted.
+  const settledMs = new Date(
+    settlement.getFullYear(),
+    settlement.getMonth(),
+    settlement.getDate(),
+  ).getTime()
+  out.schedule = generateSchedule(bond).map((r) => ({
+    ...r,
+    isPast:
+      new Date(
+        r.date.getFullYear(),
+        r.date.getMonth(),
+        r.date.getDate(),
+      ).getTime() <= settledMs,
+  }))
+  out.couponsRemaining = out.schedule.filter(
+    (r) => !r.isPast && r.couponAmount > 0,
+  ).length
+
+  if (out.price === null) {
+    out.note =
+      payoutStructure === 'zero_coupon' || payoutStructure === 'cumulative'
+        ? 'Add the Redemption / Maturity Value to price this bond.'
+        : 'Fill in face value, coupon, frequency and dates to price this bond.'
   }
 
   return out
@@ -149,41 +168,66 @@ const Row: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   </>
 )
 
+const fmtInr = (n: number | null) =>
+  n == null ? '—' : `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
 const fmtPct = (n: number | null) => (n == null ? '—' : `${n.toFixed(4)}%`)
-const fmtInr = (n: number | null) => (n == null ? '—' : `${n.toFixed(2)} INR`)
+// Local calendar formatting: schedule dates are local-midnight, so toISOString()
+// would show the previous day in timezones ahead of UTC (e.g. IST).
 const fmtDate = (d: Date | null) =>
-  d ? d.toISOString().slice(0, 10) : '—'
+  d
+    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+        d.getDate(),
+      ).padStart(2, '0')}`
+    : '—'
 
 export const BondYieldPreview: React.FC = () => {
-  const raw = useFormFields(([fields]) => ({
-    faceValue: fields.faceValue?.value,
-    pricePerBond: fields.pricePerBond?.value,
-    maturityValue: fields.maturityValue?.value,
-    couponRate: fields.couponRate?.value,
-    payoutStructure: fields.payoutStructure?.value,
-    payoutFrequency: fields.payoutFrequency?.value,
-    settlementDate: fields.settlementDate?.value,
-    firstCouponDate: fields.firstCouponDate?.value,
-    maturityDate: fields.maturityDate?.value,
-    issueDate: fields.issueDate?.value,
-  }))
+  const raw = useFormFields(([fields]) => {
+    // Reconstruct the variable-coupon array from its flattened row paths
+    // (Payload exposes `couponRateSchedule.0.couponRate`, etc.). Serialising to
+    // a string gives the memo below a stable dependency.
+    const rows: { effectiveFrom: unknown; couponRate: unknown }[] = []
+    for (
+      let i = 0;
+      fields[`couponRateSchedule.${i}.couponRate`] !== undefined ||
+      fields[`couponRateSchedule.${i}.effectiveFrom`] !== undefined;
+      i++
+    ) {
+      rows.push({
+        effectiveFrom: fields[`couponRateSchedule.${i}.effectiveFrom`]?.value,
+        couponRate: fields[`couponRateSchedule.${i}.couponRate`]?.value,
+      })
+    }
+    return {
+      faceValue: fields.faceValue?.value,
+      couponRate: fields.couponRate?.value,
+      maturityValue: fields.maturityValue?.value,
+      payoutStructure: fields.payoutStructure?.value,
+      payoutFrequency: fields.payoutFrequency?.value,
+      firstCouponDate: fields.firstCouponDate?.value,
+      maturityDate: fields.maturityDate?.value,
+      issueDate: fields.issueDate?.value,
+      recordDateOffsetDays: fields.recordDateOffsetDays?.value,
+      targetYtm: fields.targetYtm?.value,
+      couponRateScheduleJson: JSON.stringify(rows),
+    }
+  })
 
   const result = useMemo(
-    () => compute(raw),
-    // raw is a new object reference each render; only re-compute when its
-    // tracked fields actually change. eslint-disable-next-line is intentional.
+    () => build(raw),
+    // raw is a new object reference each render; only recompute when a tracked
+    // field actually changes. eslint-disable-next-line is intentional.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       raw.faceValue,
-      raw.pricePerBond,
-      raw.maturityValue,
       raw.couponRate,
+      raw.maturityValue,
       raw.payoutStructure,
       raw.payoutFrequency,
-      raw.settlementDate,
       raw.firstCouponDate,
       raw.maturityDate,
       raw.issueDate,
+      raw.recordDateOffsetDays,
+      raw.targetYtm,
     ],
   )
 
@@ -197,7 +241,7 @@ export const BondYieldPreview: React.FC = () => {
         background: 'var(--theme-elevation-50)',
       }}
     >
-      <h4 style={{ margin: 0, marginBottom: 12 }}>Live Yield Preview</h4>
+      <h4 style={{ margin: 0, marginBottom: 12 }}>Live Price Preview</h4>
       <div
         style={{
           display: 'grid',
@@ -206,25 +250,101 @@ export const BondYieldPreview: React.FC = () => {
           rowGap: 6,
         }}
       >
-        <Row label="YTM" value={fmtPct(result.ytm)} />
+        <Row label="Today’s Price (derived)" value={fmtInr(result.price)} />
+        <Row label="Target YTM (fixed)" value={fmtPct(result.ytm)} />
         <Row label="Current Yield" value={fmtPct(result.cy)} />
         <Row label="Accrued Interest" value={fmtInr(result.acc)} />
         <Row
-          label="Days to Next Coupon"
-          value={result.next ? `${result.next.daysToNext} days` : '—'}
+          label="Next Coupon Date"
+          value={fmtDate(result.nextCouponDate)}
         />
         <Row
-          label="Next Coupon Date"
-          value={fmtDate(result.next?.nextCouponDate ?? null)}
+          label="Days to Next Coupon"
+          value={
+            result.daysToNextCoupon != null
+              ? `${result.daysToNextCoupon} days`
+              : '—'
+          }
         />
         <Row
           label="Coupons Remaining"
-          value={result.next ? String(result.next.totalCouponsRemaining) : '—'}
+          value={
+            result.couponsRemaining != null
+              ? String(result.couponsRemaining)
+              : '—'
+          }
         />
+        <Row label="Settlement (T+2)" value={fmtDate(result.settlement)} />
       </div>
-      {result.error ? (
-        <p style={{ color: 'var(--theme-error-500)', marginTop: 12, marginBottom: 0 }}>
-          {result.error}
+
+      {result.schedule.length > 0 ? (
+        <div style={{ marginTop: 16 }}>
+          <div style={{ fontWeight: 500, marginBottom: 6 }}>
+            Generated cashflow schedule
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table
+              style={{
+                width: '100%',
+                borderCollapse: 'collapse',
+                fontFamily: 'var(--font-mono, monospace)',
+                fontSize: 12,
+              }}
+            >
+              <thead>
+                <tr style={{ textAlign: 'left' }}>
+                  <th style={{ padding: '4px 8px' }}>Payment date</th>
+                  <th style={{ padding: '4px 8px' }}>Record date</th>
+                  <th style={{ padding: '4px 8px', textAlign: 'right' }}>
+                    Coupon
+                  </th>
+                  <th style={{ padding: '4px 8px', textAlign: 'right' }}>
+                    Redemption
+                  </th>
+                  <th style={{ padding: '4px 8px' }}>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.schedule.map((r, i) => (
+                  <tr
+                    key={i}
+                    style={{
+                      color: r.isPast
+                        ? 'var(--theme-elevation-400)'
+                        : 'inherit',
+                      borderTop: '1px solid var(--theme-elevation-100)',
+                    }}
+                  >
+                    <td style={{ padding: '4px 8px' }}>{fmtDate(r.date)}</td>
+                    <td style={{ padding: '4px 8px' }}>
+                      {fmtDate(r.recordDate)}
+                    </td>
+                    <td style={{ padding: '4px 8px', textAlign: 'right' }}>
+                      {r.couponAmount > 0 ? fmtInr(r.couponAmount) : '—'}
+                    </td>
+                    <td style={{ padding: '4px 8px', textAlign: 'right' }}>
+                      {r.redemptionAmount > 0 ? fmtInr(r.redemptionAmount) : '—'}
+                    </td>
+                    <td style={{ padding: '4px 8px' }}>
+                      {r.isPast ? 'elapsed' : 'remaining'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {result.note ? (
+        <p
+          style={{
+            color: 'var(--theme-warning-500, var(--theme-elevation-500))',
+            marginTop: 12,
+            marginBottom: 0,
+          }}
+        >
+          {result.note}
         </p>
       ) : null}
       <p
@@ -235,7 +355,8 @@ export const BondYieldPreview: React.FC = () => {
           marginBottom: 0,
         }}
       >
-        Recomputed live as you edit. Saved values below update on save.
+        Price is derived from Target YTM as of T+2 and recomputed every day.
+        Elapsed coupons are dropped automatically; nothing here is stored.
       </p>
     </div>
   )

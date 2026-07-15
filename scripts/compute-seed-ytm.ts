@@ -7,6 +7,7 @@ import {
   calculateCurrentYield,
   calculateYTM,
   type CouponFrequency,
+  getSettlementDate,
 } from '../lib/bond-math'
 
 const today = new Date()
@@ -15,7 +16,8 @@ const offsetDays = (n: number) => {
   d.setDate(d.getDate() + n)
   return d
 }
-const settlement = offsetDays(2)
+// Single shared settlement helper — never compute T+2 independently.
+const settlement = getSettlementDate()
 
 const FREQUENCY_MONTHS: Record<CouponFrequency, number> = {
   monthly: 1,

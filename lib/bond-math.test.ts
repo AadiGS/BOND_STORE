@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  accruedFromPeriod,
+  bondPriceAt,
   calculateAccruedInterest,
   calculateCompoundedValue,
   calculateCumulativeYTM,
   calculateCurrentYield,
   calculateYTM,
   daysToNextCoupon,
+  priceFromYTM,
 } from './bond-math'
 
 describe('calculateYTM', () => {
@@ -290,5 +293,185 @@ describe('calculateCumulativeYTM', () => {
         maturityDate: new Date('2025-01-01'),
       }),
     ).toThrowError(/Maturity date must be after settlement date/)
+  })
+})
+
+describe('priceFromYTM (discounting primitive)', () => {
+  it('discounts a single terminal cashflow at annual compounding', () => {
+    // 1000 due in exactly 1 year at 10% ⇒ PV = 909.09
+    const price = priceFromYTM({
+      remaining: [{ amount: 1000, days: 365 }],
+      ytm: 10,
+      compoundingPerYear: 1,
+    })
+    expect(price).toBeCloseTo(909.09, 1)
+  })
+
+  it('subtracts accrued interest to yield the clean price', () => {
+    const dirty = priceFromYTM({
+      remaining: [{ amount: 1000, days: 365 }],
+      ytm: 10,
+      compoundingPerYear: 1,
+    })
+    const clean = priceFromYTM({
+      remaining: [{ amount: 1000, days: 365 }],
+      ytm: 10,
+      compoundingPerYear: 1,
+      accruedInterest: 9,
+    })
+    expect(dirty - clean).toBeCloseTo(9, 6)
+  })
+})
+
+describe('bondPriceAt (YTM → Price inversion)', () => {
+  const settlement = new Date('2024-10-15')
+
+  it('recovers the price a coupon bond was quoted at (round-trip)', () => {
+    // Solve YTM from a known price, then price back from that YTM.
+    const ytm = calculateYTM({
+      faceValue: 1000,
+      pricePerBond: 1021,
+      couponRate: 9.25,
+      couponFrequency: 'annual',
+      settlementDate: settlement,
+      firstCouponDate: new Date('2025-10-15'),
+      maturityDate: new Date('2032-10-15'),
+    })
+    const { price } = bondPriceAt(
+      {
+        payoutStructure: 'fixed_periodic',
+        faceValue: 1000,
+        couponRate: 9.25,
+        couponFrequency: 'annual',
+        firstCouponDate: new Date('2025-10-15'),
+        maturityDate: new Date('2032-10-15'),
+        targetYtm: ytm,
+      },
+      settlement,
+    )
+    expect(price).not.toBeNull()
+    expect(price!).toBeCloseTo(1021, 0)
+  })
+
+  it('recovers a cumulative bond price (round-trip)', () => {
+    const maturityValue = calculateCompoundedValue({
+      faceValue: 1000,
+      couponRate: 9,
+      compoundingFrequency: 'annual',
+      fromDate: new Date('2024-01-01'),
+      toDate: new Date('2032-01-01'),
+    })
+    const ytm = calculateCumulativeYTM({
+      pricePerBond: 1000,
+      maturityValue,
+      settlementDate: settlement,
+      maturityDate: new Date('2032-01-01'),
+    })
+    const { price } = bondPriceAt(
+      {
+        payoutStructure: 'cumulative',
+        maturityValue,
+        maturityDate: new Date('2032-01-01'),
+        targetYtm: ytm,
+      },
+      settlement,
+    )
+    expect(price!).toBeCloseTo(1000, 0)
+  })
+
+  it('moves price inversely to YTM', () => {
+    const base = {
+      payoutStructure: 'fixed_periodic' as const,
+      faceValue: 1000,
+      couponRate: 9,
+      couponFrequency: 'annual' as const,
+      firstCouponDate: new Date('2025-10-15'),
+      maturityDate: new Date('2032-10-15'),
+    }
+    const low = bondPriceAt({ ...base, targetYtm: 7 }, settlement).price!
+    const high = bondPriceAt({ ...base, targetYtm: 11 }, settlement).price!
+    expect(low).toBeGreaterThan(high)
+  })
+
+  it('returns null price when Target YTM is missing', () => {
+    const { price } = bondPriceAt(
+      {
+        payoutStructure: 'fixed_periodic',
+        faceValue: 1000,
+        couponRate: 9,
+        couponFrequency: 'annual',
+        firstCouponDate: new Date('2025-10-15'),
+        maturityDate: new Date('2032-10-15'),
+      },
+      settlement,
+    )
+    expect(price).toBeNull()
+  })
+
+  it('returns null price for a matured bond', () => {
+    const { price, daysToMaturity } = bondPriceAt(
+      {
+        payoutStructure: 'cumulative',
+        maturityValue: 1500,
+        maturityDate: new Date('2020-01-01'),
+        targetYtm: 9,
+      },
+      settlement,
+    )
+    expect(price).toBeNull()
+    expect(daysToMaturity).toBe(0)
+  })
+
+  it('prices a Variable Periodic bond via the same engine path', () => {
+    const variable = {
+      payoutStructure: 'variable_periodic' as const,
+      faceValue: 1000,
+      couponFrequency: 'annual' as const,
+      firstCouponDate: new Date(2025, 5, 15),
+      maturityDate: new Date(2028, 5, 15),
+      couponRateSchedule: [
+        { effectiveFrom: new Date(2025, 0, 1), couponRate: 8 },
+        { effectiveFrom: new Date(2027, 0, 1), couponRate: 9 },
+      ],
+    }
+    const low = bondPriceAt({ ...variable, targetYtm: 7 }, settlement).price!
+    const high = bondPriceAt({ ...variable, targetYtm: 11 }, settlement).price!
+    expect(low).toBeGreaterThan(0)
+    expect(low).toBeGreaterThan(high) // price moves inversely to YTM
+  })
+})
+
+describe('accruedFromPeriod', () => {
+  it('matches the old rate-based accrual on a flat-rate annual bond', () => {
+    const periodStart = new Date(2025, 5, 15)
+    const periodEnd = new Date(2026, 5, 15)
+    const settlement = new Date(2026, 1, 15)
+    const couponAmount = 90 // 9% of 1000, annual
+
+    const fromPeriod = accruedFromPeriod({
+      couponAmount,
+      periodStart,
+      periodEnd,
+      settlement,
+    })
+    const rateBased = calculateAccruedInterest({
+      faceValue: 1000,
+      couponRate: 9,
+      couponFrequency: 'annual',
+      lastCouponDate: periodStart,
+      settlementDate: settlement,
+    })
+    expect(fromPeriod).toBeCloseTo(rateBased!, 4)
+  })
+
+  it('is zero at the period start and the full coupon at the period end', () => {
+    const periodStart = new Date(2025, 5, 15)
+    const periodEnd = new Date(2026, 5, 15)
+    expect(
+      accruedFromPeriod({ couponAmount: 90, periodStart, periodEnd, settlement: periodStart }),
+    ).toBeCloseTo(0, 6)
+    expect(
+      accruedFromPeriod({ couponAmount: 90, periodStart, periodEnd, settlement: periodEnd }),
+    ).toBeCloseTo(90, 6)
   })
 })

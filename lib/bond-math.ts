@@ -1,170 +1,53 @@
 /**
- * Bond math utilities for fixed-income securities (Indian NCDs in particular).
+ * Pricing Engine — the ONLY home for a bond's financial formulas.
  *
- * Day count basis is Actual/365 throughout. Coupon dates are advanced by whole
- * calendar months (1/3/6/12) so day-of-month is preserved end-of-month carry.
+ * The architecture runs YTM → Price: an admin fixes a Target YTM, and today's
+ * price is derived from it, the current date, and the REMAINING future
+ * cashflows (which come from the Cashflow Generator, the single source of truth
+ * for cashflows). Price floats day to day; YTM stays fixed. We never derive YTM
+ * from price for pricing purposes.
  *
- * All functions are pure: no I/O, no mutation of inputs.
+ * Every consumer — the Bonds collection hook, render-time refresh, the admin
+ * live preview, future scheduled jobs / APIs / frontend — calls the SAME
+ * functions here. No pricing formula is ever re-implemented at a call site.
+ *
+ * The discounting primitive (`priceFromYTM`) is structure-agnostic: it discounts
+ * whatever future cashflows it is handed. Only the generator knows whether those
+ * came from a Fixed Periodic, Zero Coupon, Cumulative, or (next phase) Variable
+ * Periodic bond.
+ *
+ * Day count basis is Actual/365 throughout. All functions are pure.
+ *
+ * (`calculateYTM` and friends still solve YTM FROM price — they back the public
+ * YTM calculator and the round-trip tests, not the pricing path.)
  */
 
-export type CouponFrequency =
-  | 'monthly'
-  | 'quarterly'
-  | 'semi_annual'
-  | 'annual'
+import {
+  addMonths,
+  type BondCashflowInput,
+  type CouponFrequency,
+  currentCouponPeriod,
+  dayDiff,
+  FREQUENCY_MONTHS,
+  FREQUENCY_PER_YEAR,
+  generateCouponSchedule,
+  getSettlementDate,
+  nextCoupon,
+  previousCouponDate,
+  remainingSchedule,
+  stripTime,
+  toDiscountable,
+} from './cashflow-generator'
 
-const FREQUENCY_PER_YEAR: Record<CouponFrequency, number> = {
-  monthly: 12,
-  quarterly: 4,
-  semi_annual: 2,
-  annual: 1,
-}
-
-const FREQUENCY_MONTHS: Record<CouponFrequency, number> = {
-  monthly: 1,
-  quarterly: 3,
-  semi_annual: 6,
-  annual: 12,
-}
-
-const MS_PER_DAY = 86_400_000
-
-const dayDiff = (from: Date, to: Date): number =>
-  Math.round((stripTime(to).getTime() - stripTime(from).getTime()) / MS_PER_DAY)
-
-const stripTime = (d: Date): Date => {
-  const x = new Date(d)
-  x.setHours(0, 0, 0, 0)
-  return x
-}
-
-const addMonths = (d: Date, months: number): Date => {
-  const out = new Date(d)
-  const day = out.getDate()
-  out.setDate(1)
-  out.setMonth(out.getMonth() + months)
-  const lastDayOfTargetMonth = new Date(
-    out.getFullYear(),
-    out.getMonth() + 1,
-    0,
-  ).getDate()
-  out.setDate(Math.min(day, lastDayOfTargetMonth))
-  return out
-}
-
-const addDays = (d: Date, days: number): Date => {
-  const out = new Date(d)
-  out.setDate(out.getDate() + days)
-  return out
-}
+export type { CouponFrequency }
+export { getSettlementDate }
 
 /**
- * Generate the full coupon-date schedule from firstCouponDate to maturityDate,
- * stepping by frequencyMonths(frequency) at each row.
+ * Present value of a list of cashflows discounted at `yieldDecimal`, compounded
+ * `m` times a year, Actual/365. This is the shared discounting primitive.
  */
-const generateCouponSchedule = (
-  firstCouponDate: Date,
-  maturityDate: Date,
-  frequency: CouponFrequency,
-): Date[] => {
-  const step = FREQUENCY_MONTHS[frequency]
-  const dates: Date[] = []
-  let cur = stripTime(firstCouponDate)
-  const end = stripTime(maturityDate)
-  // Allow a 3-day tolerance at the tail in case maturity drifts from the
-  // accreted schedule due to month-length irregularities.
-  const endTolerance = end.getTime() + 3 * MS_PER_DAY
-  while (cur.getTime() <= endTolerance) {
-    dates.push(new Date(cur))
-    cur = addMonths(cur, step)
-  }
-  // Force-snap the final coupon to maturityDate when within tolerance, so
-  // redemption flows on the actual maturity.
-  if (dates.length > 0) {
-    const last = dates[dates.length - 1]!
-    if (Math.abs(last.getTime() - end.getTime()) <= 3 * MS_PER_DAY) {
-      dates[dates.length - 1] = new Date(end)
-    } else if (last.getTime() > end.getTime()) {
-      dates[dates.length - 1] = new Date(end)
-    }
-  }
-  return dates
-}
-
-const previousCouponDate = (
-  scheduleAll: Date[],
-  settlementDate: Date,
-): Date | null => {
-  const settled = stripTime(settlementDate).getTime()
-  let prev: Date | null = null
-  for (const d of scheduleAll) {
-    if (d.getTime() <= settled) prev = d
-    else break
-  }
-  return prev
-}
-
-type Cashflow = {
-  /** Total cash on this date (coupon, plus redemption if maturity row). */
-  amount: number
-  /** Days from settlement to the cashflow date (Actual/365 numerator). */
-  days: number
-}
-
-const buildCashflows = ({
-  faceValue,
-  couponRate,
-  couponFrequency,
-  settlementDate,
-  maturityDate,
-  firstCouponDate,
-}: {
-  faceValue: number
-  couponRate: number
-  couponFrequency: CouponFrequency
-  settlementDate: Date
-  maturityDate: Date
-  firstCouponDate: Date
-}): Cashflow[] => {
-  const m = FREQUENCY_PER_YEAR[couponFrequency]
-  const periodCoupon = ((couponRate / 100) * faceValue) / m
-
-  const schedule = generateCouponSchedule(
-    firstCouponDate,
-    maturityDate,
-    couponFrequency,
-  )
-  const settled = stripTime(settlementDate).getTime()
-
-  const future = schedule.filter((d) => d.getTime() > settled)
-  if (future.length === 0) {
-    // All coupons in the past; only the redemption remains (degenerate case).
-    return [{ amount: faceValue, days: dayDiff(settlementDate, maturityDate) }]
-  }
-
-  const cashflows: Cashflow[] = future.map((d) => ({
-    amount: periodCoupon,
-    days: dayDiff(settlementDate, d),
-  }))
-
-  // Redemption: coincident with the last coupon when maturity falls on it
-  // (within tolerance), otherwise a separate cashflow at maturityDate.
-  const lastCoupon = future[future.length - 1]!
-  const maturityMs = stripTime(maturityDate).getTime()
-  const lastMs = stripTime(lastCoupon).getTime()
-  if (Math.abs(maturityMs - lastMs) <= 3 * MS_PER_DAY) {
-    cashflows[cashflows.length - 1]!.amount += faceValue
-  } else if (maturityMs > lastMs) {
-    cashflows.push({
-      amount: faceValue,
-      days: dayDiff(settlementDate, maturityDate),
-    })
-  }
-  return cashflows
-}
-
 const pvAtYield = (
-  cashflows: Cashflow[],
+  cashflows: { amount: number; days: number }[],
   yieldDecimal: number,
   m: number,
 ): number =>
@@ -174,25 +57,216 @@ const pvAtYield = (
   }, 0)
 
 /**
- * Compute Yield to Maturity (annualized, as a percentage).
+ * Today's clean price from a fixed YTM and a set of remaining future cashflows.
+ * Structure-agnostic — it discounts whatever it is given:
  *
- * Solves for y such that the present value of all future cashflows discounted
- * at y equals (pricePerBond + accruedInterest). Newton-Raphson with numerical
- * derivative; bisection fallback if it diverges.
+ *   dirtyPrice = Σ cf / (1 + ytm/m)^(m·t)
+ *   cleanPrice = dirtyPrice − accruedInterest
  *
- * @throws if maturityDate <= settlementDate, if price or face value <= 0, or
- *         if numeric solver fails to converge.
+ * @param remaining          Future cashflows as {amount, days-from-settlement}.
+ * @param ytm                Target YTM as a percentage (e.g. 8.9 for 8.9%).
+ * @param compoundingPerYear m — coupons/year for periodic; 1 for at-maturity.
+ * @param accruedInterest    Subtracted to yield the clean (quoted) price; 0 when
+ *                           there is no interim accrual (zero-coupon/cumulative).
+ */
+export function priceFromYTM(params: {
+  remaining: { amount: number; days: number }[]
+  ytm: number
+  compoundingPerYear: number
+  accruedInterest?: number
+}): number {
+  const { remaining, ytm, compoundingPerYear, accruedInterest = 0 } = params
+  const dirty = pvAtYield(remaining, ytm / 100, compoundingPerYear)
+  return dirty - accruedInterest
+}
+
+/**
+ * One-shot snapshot of every price-derived bond metric as of `settlement`,
+ * computed from the fixed Target YTM. This is the SINGLE entry point the hook,
+ * the render refresh, and the admin preview all use — obtain `settlement` from
+ * `getSettlementDate()` so the whole platform prices to the same date.
  *
- * @example
- *   calculateYTM({
- *     faceValue: 1000,
- *     pricePerBond: 1021,
- *     couponRate: 9.25,
- *     couponFrequency: 'annual',
- *     settlementDate: new Date('2024-10-15'),
- *     maturityDate: new Date('2032-10-15'),
- *     firstCouponDate: new Date('2025-10-15'),
- *   }) // ≈ 8.87
+ * Returns `price: null` when inputs are insufficient (missing YTM / maturity /
+ * redemption value, or a matured bond) rather than a misleading number.
+ */
+export function bondPriceAt(
+  bond: BondCashflowInput & { targetYtm?: number | null },
+  settlement: Date,
+): {
+  price: number | null
+  accruedInterest: number | null
+  currentYield: number | null
+  nextCouponDate: Date | null
+  daysToNextCoupon: number | null
+  daysToMaturity: number
+} {
+  const empty = {
+    price: null,
+    accruedInterest: null,
+    currentYield: null,
+    nextCouponDate: null,
+    daysToNextCoupon: null,
+    daysToMaturity: 0,
+  }
+
+  const maturityDate = bond.maturityDate ?? null
+  if (!maturityDate) return empty
+  const daysToMaturity = Math.max(0, dayDiff(settlement, maturityDate))
+  const ytm = bond.targetYtm
+
+  const maturityInFuture =
+    stripTime(maturityDate).getTime() > stripTime(settlement).getTime()
+  if (ytm == null || !Number.isFinite(ytm) || !maturityInFuture) {
+    return { ...empty, daysToMaturity }
+  }
+
+  const atMaturity =
+    bond.payoutStructure === 'zero_coupon' ||
+    bond.payoutStructure === 'cumulative'
+
+  // Zero-coupon / cumulative: a single terminal cashflow (the redemption value)
+  // discounted annually. No interim accrual or current yield.
+  if (atMaturity) {
+    if (!bond.maturityValue || bond.maturityValue <= 0) {
+      return { ...empty, daysToMaturity }
+    }
+    const remaining = toDiscountable(
+      remainingSchedule(bond, settlement),
+      settlement,
+    )
+    const price = priceFromYTM({ remaining, ytm, compoundingPerYear: 1 })
+    return {
+      price,
+      accruedInterest: null,
+      currentYield: null,
+      nextCouponDate: null,
+      daysToNextCoupon: null,
+      daysToMaturity,
+    }
+  }
+
+  // Periodic (Fixed OR Variable — indistinguishable here). Discount the
+  // remaining cashflows the generator hands us at the coupon frequency, then
+  // subtract accrued interest for the clean price. The accrual basis and the
+  // current coupon amount both come from the generator, so the engine never
+  // reads a coupon rate and cannot tell Fixed from Variable.
+  const frequency = bond.couponFrequency
+  const faceValue = Number(bond.faceValue)
+  const firstCouponDate = bond.firstCouponDate ?? null
+  if (
+    !frequency ||
+    !firstCouponDate ||
+    !Number.isFinite(faceValue) ||
+    faceValue <= 0
+  ) {
+    return { ...empty, daysToMaturity }
+  }
+
+  const m = FREQUENCY_PER_YEAR[frequency]
+  const remaining = toDiscountable(
+    remainingSchedule(bond, settlement),
+    settlement,
+  )
+  if (remaining.length === 0) return { ...empty, daysToMaturity }
+
+  const period = currentCouponPeriod(bond, settlement)
+  const accrued = period ? accruedFromPeriod({ ...period, settlement }) : 0
+
+  const price = priceFromYTM({
+    remaining,
+    ytm,
+    compoundingPerYear: m,
+    accruedInterest: accrued,
+  })
+
+  // Current yield = annualised current-period coupon income / price. Derived
+  // from the generator's coupon amount (× frequency), matching
+  // calculateCurrentYield for a flat-rate bond without reading the rate here.
+  const currentYield =
+    period && price > 0 ? ((period.couponAmount * m) / price) * 100 : null
+
+  const nc = nextCoupon(bond, settlement)
+
+  return {
+    price,
+    accruedInterest: period ? accrued : null,
+    currentYield,
+    nextCouponDate: nc?.date ?? null,
+    daysToNextCoupon: nc?.daysTo ?? null,
+    daysToMaturity,
+  }
+}
+
+/**
+ * Accrued interest (INR) straight-line across the in-progress coupon period.
+ *
+ *   accrued = couponAmount × elapsedDays / periodDays   (Actual/Actual)
+ *
+ * The formula lives in the engine; its inputs (which coupon is accruing and its
+ * period bounds) come from the Cashflow Generator, so it is identical for Fixed
+ * and Variable and never needs a coupon rate.
+ */
+export function accruedFromPeriod(params: {
+  couponAmount: number
+  periodStart: Date
+  periodEnd: Date
+  settlement: Date
+}): number {
+  const { couponAmount, periodStart, periodEnd, settlement } = params
+  const periodDays = dayDiff(periodStart, periodEnd)
+  if (periodDays <= 0) return 0
+  const elapsed = Math.min(Math.max(dayDiff(periodStart, settlement), 0), periodDays)
+  return couponAmount * (elapsed / periodDays)
+}
+
+/**
+ * Accrued interest as of settlement, resolving the last coupon date from the
+ * generated schedule (or a synthetic prior coupon before the first one).
+ * Rate-based; used only by the price→YTM solver below (the public calculator),
+ * never by the pricing path.
+ */
+function accruedAt(params: {
+  faceValue: number
+  couponRate: number
+  couponFrequency: CouponFrequency
+  firstCouponDate: Date
+  maturityDate: Date
+  settlementDate: Date
+}): number | null {
+  const {
+    faceValue,
+    couponRate,
+    couponFrequency,
+    firstCouponDate,
+    maturityDate,
+    settlementDate,
+  } = params
+  if (couponRate === 0) return null
+  const schedule = generateCouponSchedule(
+    firstCouponDate,
+    maturityDate,
+    couponFrequency,
+  )
+  const prev = previousCouponDate(schedule, settlementDate)
+  const lastCoupon =
+    prev ?? addMonths(firstCouponDate, -FREQUENCY_MONTHS[couponFrequency])
+  return calculateAccruedInterest({
+    faceValue,
+    couponRate,
+    couponFrequency,
+    lastCouponDate: lastCoupon,
+    settlementDate,
+  })
+}
+
+/**
+ * Compute Yield to Maturity (annualized, %) FROM a price. Backs the public YTM
+ * calculator and round-trip tests — not the pricing path.
+ *
+ * Solves for y such that PV of future cashflows discounted at y equals
+ * (pricePerBond + accruedInterest). Newton-Raphson with bisection fallback.
+ *
+ * @throws if maturity <= settlement, price/face <= 0, or the solver diverges.
  */
 export function calculateYTM(params: {
   faceValue: number
@@ -203,10 +277,8 @@ export function calculateYTM(params: {
   maturityDate: Date
   firstCouponDate?: Date
   /**
-   * Zero-coupon bonds only: the actual amount redeemed at maturity. A
-   * zero-coupon bond's payout is NOT face value -- it's a separately stated
-   * maturity/redemption value (typically above face value, reflecting the
-   * accreted discount). Required when couponRate === 0; ignored otherwise.
+   * Zero-coupon bonds only: the actual amount redeemed at maturity (NOT face
+   * value). Required when couponRate === 0; ignored otherwise.
    */
   maturityValue?: number
 }): number {
@@ -228,11 +300,7 @@ export function calculateYTM(params: {
     throw new Error('Maturity date must be after settlement date.')
   }
 
-  // Zero-coupon shortcut: solved analytically. The redemption amount is the
-  // stated maturity value, NOT face value -- a zero-coupon bond priced above
-  // face value would otherwise show a negative YTM even when the real
-  // redemption amount makes it strongly positive. No silent fallback to
-  // faceValue: better to surface "can't compute" than a wrong number.
+  // Zero-coupon shortcut: solved analytically off the stated redemption value.
   if (couponRate === 0) {
     if (maturityValue === undefined) {
       throw new Error(
@@ -253,23 +321,29 @@ export function calculateYTM(params: {
   }
 
   const m = FREQUENCY_PER_YEAR[couponFrequency]
-  const cashflows = buildCashflows({
-    faceValue,
-    couponRate,
-    couponFrequency,
+  const cashflows = toDiscountable(
+    remainingSchedule(
+      {
+        payoutStructure: 'fixed_periodic',
+        faceValue,
+        couponRate,
+        couponFrequency,
+        firstCouponDate,
+        maturityDate,
+      },
+      settlementDate,
+    ),
     settlementDate,
-    maturityDate,
-    firstCouponDate,
-  })
+  )
 
   const accrued =
-    calculateAccruedInterestInternal({
+    accruedAt({
       faceValue,
       couponRate,
       couponFrequency,
-      settlementDate,
       firstCouponDate,
       maturityDate,
+      settlementDate,
     }) ?? 0
   const targetDirtyPrice = pricePerBond + accrued
 
@@ -305,19 +379,8 @@ export function calculateYTM(params: {
 
 /**
  * Compound `faceValue` at `couponRate`, compounding `compoundingFrequency`
- * times a year, from `fromDate` to `toDate`.
- *
- * For cumulative (interest-at-maturity) bonds: the coupon rate is stated but
- * never paid out periodically -- it compounds into the redemption amount
- * instead. Call with (issueDate, maturityDate) for the stated maturity/
- * redemption value, or (issueDate, settlementDate) for the accreted value as
- * of a given date.
- *
- * @example
- *   calculateCompoundedValue({
- *     faceValue: 1000, couponRate: 9, compoundingFrequency: 'annual',
- *     fromDate: new Date('2024-01-01'), toDate: new Date('2032-01-01'),
- *   }) // ≈ 1992.56 (8 years at 9% annual compounding)
+ * times a year, from `fromDate` to `toDate`. For cumulative bonds: the stated
+ * rate compounds into the redemption amount instead of paying out.
  */
 export function calculateCompoundedValue(params: {
   faceValue: number
@@ -335,16 +398,9 @@ export function calculateCompoundedValue(params: {
 }
 
 /**
- * YTM for a cumulative bond: the entire return is a single terminal cashflow
- * (the compounded maturity/redemption value) discounted from settlement to
- * maturity. Same analytic form as the zero-coupon shortcut in calculateYTM,
- * parameterized by the compounded maturity value instead of face value.
- *
- * @example
- *   calculateCumulativeYTM({
- *     pricePerBond: 1000, maturityValue: 1992.56,
- *     settlementDate: new Date('2024-01-03'), maturityDate: new Date('2032-01-01'),
- *   }) // ≈ 8.98
+ * YTM for a cumulative bond FROM a price: the entire return is a single terminal
+ * cashflow (the compounded maturity value) discounted from settlement to
+ * maturity. Backs round-trip tests, not the pricing path.
  */
 export function calculateCumulativeYTM(params: {
   pricePerBond: number
@@ -368,10 +424,6 @@ export function calculateCumulativeYTM(params: {
 /**
  * Current yield (%) = annual coupon income / current price.
  * Returns null for zero-coupon bonds.
- *
- * @example
- *   calculateCurrentYield({ couponRate: 9.25, faceValue: 1000, pricePerBond: 1021 })
- *   // ≈ 9.06
  */
 export function calculateCurrentYield(params: {
   couponRate: number
@@ -386,49 +438,9 @@ export function calculateCurrentYield(params: {
   return ((couponRate * faceValue) / 100 / pricePerBond) * 100
 }
 
-const calculateAccruedInterestInternal = ({
-  faceValue,
-  couponRate,
-  couponFrequency,
-  settlementDate,
-  firstCouponDate,
-  maturityDate,
-}: {
-  faceValue: number
-  couponRate: number
-  couponFrequency: CouponFrequency
-  settlementDate: Date
-  firstCouponDate: Date
-  maturityDate: Date
-}): number | null => {
-  if (couponRate === 0) return null
-  const m = FREQUENCY_PER_YEAR[couponFrequency]
-  const periodCoupon = ((couponRate / 100) * faceValue) / m
-  const schedule = generateCouponSchedule(
-    firstCouponDate,
-    maturityDate,
-    couponFrequency,
-  )
-  const last = previousCouponDate(schedule, settlementDate)
-  // Before the first coupon: accrual measured from one period before first.
-  const lastCoupon = last ?? addMonths(firstCouponDate, -FREQUENCY_MONTHS[couponFrequency])
-  const days = dayDiff(lastCoupon, settlementDate)
-  const periodDays = 365 / m
-  return periodCoupon * (days / periodDays)
-}
-
 /**
  * Accrued interest per bond (INR), straight-line between coupon dates.
  * Returns null for zero-coupon bonds.
- *
- * @example
- *   calculateAccruedInterest({
- *     faceValue: 1000,
- *     couponRate: 9.25,
- *     couponFrequency: 'annual',
- *     lastCouponDate: new Date('2025-10-15'),
- *     settlementDate: new Date('2026-06-15'),
- *   }) // ≈ 61.55
  */
 export function calculateAccruedInterest(params: {
   faceValue: number
@@ -452,16 +464,11 @@ export function calculateAccruedInterest(params: {
 }
 
 /**
- * Days from settlement to the next coupon, plus the date itself and the count
- * of coupons remaining (including the next one).
+ * Days from settlement to the next coupon, plus the date itself and the count of
+ * coupons remaining (including the next one). Thin wrapper over the generator's
+ * nextCoupon() kept for the public YTM calculator's display.
  *
- * @example
- *   daysToNextCoupon({
- *     couponFrequency: 'annual',
- *     firstCouponDate: new Date('2025-10-15'),
- *     settlementDate: new Date('2026-06-15'),
- *     maturityDate: new Date('2032-10-15'),
- *   }) // { daysToNext: 122, nextCouponDate: 2026-10-15, totalCouponsRemaining: 7 }
+ * @throws if maturity <= settlement or no future coupons remain.
  */
 export function daysToNextCoupon(params: {
   couponFrequency: CouponFrequency
@@ -478,170 +485,25 @@ export function daysToNextCoupon(params: {
   if (stripTime(maturityDate).getTime() <= stripTime(settlementDate).getTime()) {
     throw new Error('Maturity date must be after settlement date.')
   }
-  const schedule = generateCouponSchedule(
-    firstCouponDate,
-    maturityDate,
-    couponFrequency,
+  const nc = nextCoupon(
+    {
+      payoutStructure: 'fixed_periodic',
+      // faceValue/couponRate only affect amounts, not dates; a nominal 1/1
+      // keeps couponAmount > 0 so rows count as coupon-bearing.
+      faceValue: 1,
+      couponRate: 1,
+      couponFrequency,
+      firstCouponDate,
+      maturityDate,
+    },
+    settlementDate,
   )
-  const settled = stripTime(settlementDate).getTime()
-  const future = schedule.filter((d) => d.getTime() > settled)
-  if (future.length === 0) {
+  if (!nc) {
     throw new Error('No future coupons before maturity.')
   }
-  const next = future[0]!
   return {
-    daysToNext: dayDiff(settlementDate, next),
-    nextCouponDate: next,
-    totalCouponsRemaining: future.length,
+    daysToNext: nc.daysTo,
+    nextCouponDate: nc.date,
+    totalCouponsRemaining: nc.couponsRemaining,
   }
-}
-
-/**
- * Settle a date by adding N calendar days. Exported for callers that need to
- * derive a default settlement date (typically T+2 for Indian NCDs).
- */
-export const settlementFromToday = (offsetDays = 2): Date =>
-  addDays(new Date(), offsetDays)
-
-/**
- * One-shot snapshot of every time-sensitive bond metric, computed as of the
- * given settlement date. Use for daily-fresh public rendering — call with
- * today's T+2 to get values that reflect the time decay since the last DB
- * save without writing to the DB.
- *
- * Returns null fields where the inputs are insufficient (e.g. missing
- * firstCouponDate on a coupon-bearing bond).
- *
- * @example
- *   bondSnapshotAt({
- *     faceValue: 1000, pricePerBond: 1021,
- *     couponRate: 9.25, couponFrequency: 'annual',
- *     maturityDate: new Date('2032-10-15'),
- *     firstCouponDate: new Date('2025-10-15'),
- *   }, settlementFromToday())
- */
-export function bondSnapshotAt(
-  params: {
-    faceValue: number
-    pricePerBond: number
-    couponRate: number
-    couponFrequency: CouponFrequency
-    maturityDate: Date
-    firstCouponDate?: Date
-    /** Zero-coupon / cumulative bonds only -- the stated redemption value. */
-    maturityValue?: number
-    /**
-     * When 'zero_coupon' or 'cumulative', the entire return is a single
-     * terminal cashflow (maturityValue). YTM is computed from price vs. that
-     * value and there is no current yield or accrued (interim) interest. Any
-     * other value (or omitted) => periodic coupon bond.
-     */
-    payoutStructure?: string
-  },
-  settlementDate: Date,
-): {
-  ytm: number | null
-  currentYield: number | null
-  accruedInterest: number | null
-  daysToMaturity: number
-} {
-  const {
-    faceValue,
-    pricePerBond,
-    couponRate,
-    couponFrequency,
-    maturityDate,
-    firstCouponDate,
-    maturityValue,
-    payoutStructure,
-  } = params
-
-  const daysToMaturity = Math.max(0, dayDiff(settlementDate, maturityDate))
-  const paysAtMaturity =
-    payoutStructure === 'zero_coupon' || payoutStructure === 'cumulative'
-  const maturityInFuture =
-    !!maturityDate &&
-    stripTime(maturityDate).getTime() > stripTime(settlementDate).getTime()
-
-  // Zero-coupon / cumulative: single terminal cashflow, YTM from redemption
-  // value, no interim yield/accrual.
-  if (paysAtMaturity) {
-    let ytm: number | null = null
-    try {
-      if (
-        pricePerBond > 0 &&
-        typeof maturityValue === 'number' &&
-        maturityValue > 0 &&
-        maturityInFuture
-      ) {
-        ytm = calculateCumulativeYTM({
-          pricePerBond,
-          maturityValue,
-          settlementDate,
-          maturityDate,
-        })
-      }
-    } catch {
-      ytm = null
-    }
-    return { ytm, currentYield: null, accruedInterest: null, daysToMaturity }
-  }
-
-  let ytm: number | null = null
-  try {
-    if (faceValue > 0 && pricePerBond > 0 && maturityInFuture) {
-      ytm = calculateYTM({
-        faceValue,
-        pricePerBond,
-        couponRate,
-        couponFrequency,
-        settlementDate,
-        maturityDate,
-        firstCouponDate,
-        maturityValue,
-      })
-    }
-  } catch {
-    ytm = null
-  }
-
-  let currentYield: number | null = null
-  try {
-    currentYield = calculateCurrentYield({
-      couponRate,
-      faceValue,
-      pricePerBond,
-    })
-  } catch {
-    currentYield = null
-  }
-
-  let accruedInterest: number | null = null
-  try {
-    if (couponRate > 0 && firstCouponDate) {
-      const schedule = generateCouponSchedule(
-        firstCouponDate,
-        maturityDate,
-        couponFrequency,
-      )
-      const prev = previousCouponDate(schedule, settlementDate)
-      // If settlement is before the first coupon, accrual is measured from
-      // one period before firstCoupon (synthetic prior coupon).
-      const lastCoupon = prev ?? addMonths(
-        firstCouponDate,
-        -FREQUENCY_MONTHS[couponFrequency],
-      )
-      accruedInterest = calculateAccruedInterest({
-        faceValue,
-        couponRate,
-        couponFrequency,
-        lastCouponDate: lastCoupon,
-        settlementDate,
-      })
-    }
-  } catch {
-    accruedInterest = null
-  }
-
-  return { ytm, currentYield, accruedInterest, daysToMaturity }
 }
