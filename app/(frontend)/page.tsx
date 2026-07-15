@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 const TRUST_STATS = [
   { value: '₹150 Cr+', label: 'Cumulative transactions' },
   { value: '200+', label: 'MF Schemes' },
-  { value: '150+', label: 'Families served' },
+  { value: '75+', label: 'Families served' },
   { value: '20+', label: 'Years in practice' },
 ]
 
