@@ -291,8 +291,8 @@ export function BondCard({
           />
         ) : null}
         <MiniStat
-          label="Min"
-          value={`${bond.minOrderQty ?? 1}u`}
+          label="Min Qty"
+          value={`${bond.minOrderQty ?? 1}`}
           subtitle={`₹${formatINR(minRupees)}`}
         />
       </div>
