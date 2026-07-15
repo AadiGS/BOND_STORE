@@ -260,3 +260,73 @@ Set up an alert on the `/api/revalidate` endpoint:
 
 The `/api/revalidate` endpoint allows **100 hits / minute / IP** via the shared in-memory limiter (`lib/rate-limit.ts`). A burst admin action that touches a dozen documents fans out into 12 revalidation calls — well inside the budget. Per-process counter means the limit resets per Node instance restart; for a multi-instance prod deploy, swap to Redis (same caveat as the existing rate limiter).
 
+---
+
+## 11. Daily bond price refresh
+
+Bond prices are derived from each bond's **Target YTM** (the single source of
+truth) by the shared Pricing Engine. A scheduled job recomputes every active
+bond's `pricePerBond` (and time-based fields), revalidates the affected pages,
+and emails the admin an informational summary. There is **no approval step** —
+prices go live automatically; to override, edit the bond's Target YTM in admin.
+
+Endpoint: `POST /api/cron/price-refresh`. It prices whenever invoked — the
+execution time lives entirely in the scheduler config below, never in code, so
+it can be changed without a redeploy.
+
+### Required production environment
+
+| Variable | Notes |
+|---|---|
+| `CRON_SECRET` | 64-char hex. Generate with `openssl rand -hex 32`. The endpoint returns HTTP 503 until this is set, and 401 for any request whose `Authorization: Bearer <token>` (or `{ "secret": … }` body) doesn't match. |
+
+Also set **Email Settings → Owner Notification Email** in admin (Globals →
+Email Settings) — the summary email is sent there. If it's empty the job still
+runs and updates prices; it just logs that the email was skipped. SMTP must be
+configured in Email Settings for the mail to actually send (see §5).
+
+### Schedule — cron on the AWS Lightsail instance
+
+Production runs on an AWS Lightsail instance (ap-south-1), so the trigger is a
+crontab entry on the box that curls the endpoint with the bearer token:
+
+```cron
+# 15:30 IST (10:00 UTC), Mon–Fri — after Indian market close
+0 10 * * 1-5  . /etc/price-refresh.env; curl -fsS -X POST http://127.0.0.1:3000/api/cron/price-refresh -H "Authorization: Bearer $CRON_SECRET" >> /var/log/price-refresh.log 2>&1
+```
+
+Notes:
+- Lightsail instances run on **UTC** by default, so `0 10 * * 1-5` = 10:00 UTC =
+  15:30 IST. If you've set the box to IST, use `30 15 * * 1-5` instead. Confirm
+  with `date` / `timedatectl`.
+- cron runs with a minimal environment, so `CRON_SECRET` won't be inherited from
+  the app. Keep it in a root-only file (e.g. `/etc/price-refresh.env` containing
+  `CRON_SECRET=…`, `chmod 600`) and `source` it in the cron line as above — the
+  same value the Node app reads. Never inline the literal secret into the
+  crontab if you can avoid it.
+- Hit the app on its local port (`127.0.0.1:3000` or wherever the Node process
+  listens) — no need to go out through the public URL.
+- Market holidays aren't excluded — a run on a non-trading day just recomputes
+  the same indicative prices, which is harmless.
+- To change the time, edit the crontab (`crontab -e`); no redeploy needed.
+
+### What the job writes
+
+- **Price moved** → `pricePerBond` + `priceAsOf` + `currentYieldComputed` + the
+  time-based fields (accrued interest, next-coupon date, coupon countdown).
+- **Price unchanged but a time-based field moved** → only the time-based fields
+  (keeps accrued interest / countdowns current without a needless price write).
+- **Nothing changed** → no write, no revalidation.
+
+Bonds without a Target YTM (or otherwise un-priceable) are skipped and listed
+in the email with the reason.
+
+### Schema note
+
+The bond pricing fields (`targetYtm`, `recordDateOffsetDays`, the
+`couponRateSchedule` rows, etc.) sync the same way as the rest of the schema —
+this project uses drizzle `push`, not Payload migrations (the `migrations/`
+folder is an empty stub). If/when the team adopts a formal migration workflow,
+these fields are captured by it like any other collection; there is no
+bond-specific migration to run.
+
