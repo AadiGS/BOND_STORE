@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  cashflowSummary,
   currentCouponPeriod,
   dayDiff,
   generateSchedule,
@@ -59,6 +60,40 @@ describe('generateSchedule — fixed periodic', () => {
     // Non-maturity rows carry only the coupon.
     expect(rows[0]!.redemptionAmount).toBe(0)
     expect(rows[0]!.amount).toBeCloseTo(90, 6)
+  })
+
+  it('exposes the flat coupon rate on every row', () => {
+    const rows = generateSchedule(annualBond)
+    expect(rows.every((r) => r.couponRate === 9)).toBe(true)
+  })
+})
+
+describe('cashflowSummary', () => {
+  const settlement = new Date(2027, 0, 1) // after 2025 + 2026 coupons
+
+  it('aggregates the remaining schedule (counts / sums / next / final)', () => {
+    const s = cashflowSummary(annualBond, settlement)
+    expect(s.remainingCouponPayments).toBe(4) // 2027..2030
+    expect(ymd(s.nextInterestPaymentDate!)).toBe('2027-06-15')
+    expect(ymd(s.nextRecordDate!)).toBe('2027-05-31') // 15 days before
+    expect(ymd(s.finalRedemptionDate!)).toBe('2030-06-15')
+    expect(s.remainingPrincipal).toBe(1000)
+    expect(s.totalRemainingCashflows).toBeCloseTo(90 * 4 + 1000, 6) // 1360
+  })
+
+  it('zero-coupon / cumulative: no coupons, principal is the redemption value', () => {
+    const s = cashflowSummary(
+      {
+        payoutStructure: 'zero_coupon',
+        maturityDate: new Date('2030-01-01'),
+        maturityValue: 1500,
+      },
+      new Date('2027-01-01'),
+    )
+    expect(s.remainingCouponPayments).toBe(0)
+    expect(s.nextInterestPaymentDate).toBeNull()
+    expect(s.remainingPrincipal).toBe(1500)
+    expect(s.totalRemainingCashflows).toBe(1500)
   })
 })
 
@@ -159,6 +194,11 @@ describe('generateSchedule — variable periodic (by coupon period)', () => {
     expect(rows[3]!.couponAmount).toBeCloseTo(90, 6) // 9%, first period starting after step
     expect(rows[3]!.redemptionAmount).toBe(1000)
     expect(rows[3]!.amount).toBeCloseTo(1090, 6)
+  })
+
+  it('exposes the applicable coupon rate on each row (steps per period)', () => {
+    const rows = generateSchedule(variableBond)
+    expect(rows.map((r) => r.couponRate)).toEqual([8, 8, 8, 9])
   })
 
   it('still generates record dates = payment − offset for every coupon', () => {

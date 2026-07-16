@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { AlertTriangle, Download } from 'lucide-react'
 
 import { BondCard } from '@/components/product/BondCard'
+import { BondCashflowSchedule } from '@/components/product/BondCashflowSchedule'
 import { BondDetailTabs } from '@/components/product/BondDetailTabs'
 import { EnquireButton } from '@/components/product/EnquireButton'
 import { AddToCompareButton } from '@/components/product/AddToCompareButton'
@@ -19,6 +20,7 @@ import {
   queryBonds,
 } from '@/lib/bonds-query'
 import { getPayloadClient } from '@/lib/payload'
+import { buildBondCashflowView } from '@/lib/cashflow-view'
 import {
   compoundingLabel,
   formatDay,
@@ -79,6 +81,10 @@ export default async function BondDetailPage({ params }: Params) {
   const { slug } = await params
   const bond = await getBondBySlug(slug)
   if (!bond) notFound()
+
+  // Cashflow schedule view model — built entirely from the shared Cashflow
+  // Generator (via lib/cashflow-view). No schedule/financial math on this page.
+  const cashflowView = buildBondCashflowView(bond)
 
   const [compliance, disclaimer] = await Promise.all([
     getCompliance(),
@@ -433,6 +439,18 @@ export default async function BondDetailPage({ params }: Params) {
           <BondDetailTabs
             tabs={[
               { id: 'overview', label: 'Overview', content: overviewContent },
+              ...(cashflowView.kind !== 'none'
+                ? [
+                    {
+                      id: 'cashflows',
+                      label:
+                        cashflowView.kind === 'at_maturity'
+                          ? 'Maturity payment'
+                          : 'Cashflows',
+                      content: <BondCashflowSchedule view={cashflowView} />,
+                    },
+                  ]
+                : []),
               { id: 'issuer', label: 'Issuer', content: issuerContent },
               { id: 'documents', label: 'Documents', content: documentsContent },
               { id: 'faqs', label: 'FAQs', content: faqsContent },

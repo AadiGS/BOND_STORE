@@ -130,6 +130,10 @@ export type ScheduledCashflow = {
   date: Date
   /** Record date = payment date − recordDateOffsetDays. Null for at-maturity. */
   recordDate: Date | null
+  /** Annual coupon rate (%) applicable to THIS coupon's accrual period. For a
+   *  Variable Periodic bond this steps per period; 0 on pure redemption /
+   *  at-maturity rows. Exposed here so consumers never re-derive it. */
+  couponRate: number
   /** Periodic coupon paid on this date (0 for a pure redemption row). */
   couponAmount: number
   /** Redemption / principal paid on this date (0 except the maturity row). */
@@ -226,6 +230,7 @@ export function generateSchedule(bond: BondCashflowInput): ScheduledCashflow[] {
       {
         date: maturityDate,
         recordDate: null,
+        couponRate: 0,
         couponAmount: 0,
         redemptionAmount: redemption,
         amount: redemption,
@@ -266,12 +271,8 @@ export function generateSchedule(bond: BondCashflowInput): ScheduledCashflow[] {
   const monthsPerPeriod = FREQUENCY_MONTHS[frequency]
   const offset = Math.max(0, Number(bond.recordDateOffsetDays ?? 0))
 
-  const couponFor = (periodStart: Date): number => {
-    const rate = isVariable
-      ? rateAtPeriodStart(rateSchedule!, periodStart)
-      : flatRate
-    return ((rate / 100) * faceValue) / m
-  }
+  const rateFor = (periodStart: Date): number =>
+    isVariable ? rateAtPeriodStart(rateSchedule!, periodStart) : flatRate
 
   const dates = generateCouponSchedule(firstCouponDate, maturityDate, frequency)
   const rows: ScheduledCashflow[] = dates.map((d, i) => {
@@ -279,10 +280,12 @@ export function generateSchedule(bond: BondCashflowInput): ScheduledCashflow[] {
     // synthetic one period before the first coupon).
     const periodStart =
       i === 0 ? addMonths(firstCouponDate, -monthsPerPeriod) : dates[i - 1]!
-    const couponAmount = couponFor(periodStart)
+    const rate = rateFor(periodStart)
+    const couponAmount = ((rate / 100) * faceValue) / m
     return {
       date: d,
       recordDate: addDays(d, -offset),
+      couponRate: rate,
       couponAmount,
       redemptionAmount: 0,
       amount: couponAmount,
@@ -296,6 +299,7 @@ export function generateSchedule(bond: BondCashflowInput): ScheduledCashflow[] {
       {
         date: maturityDate,
         recordDate: addDays(maturityDate, -offset),
+        couponRate: 0,
         couponAmount: 0,
         redemptionAmount: faceValue,
         amount: faceValue,
@@ -316,6 +320,7 @@ export function generateSchedule(bond: BondCashflowInput): ScheduledCashflow[] {
     rows.push({
       date: maturityDate,
       recordDate: addDays(maturityDate, -offset),
+      couponRate: 0,
       couponAmount: 0,
       redemptionAmount: faceValue,
       amount: faceValue,
@@ -373,6 +378,41 @@ export function nextCoupon(
     date: next.date,
     daysTo: dayDiff(settlement, next.date),
     couponsRemaining: coupons.length,
+  }
+}
+
+/** Presentation summary of the remaining schedule. Pure aggregation over the
+ *  generator's rows (counts / sums / first / last) — no financial math. */
+export type CashflowSummary = {
+  remainingCouponPayments: number
+  nextInterestPaymentDate: Date | null
+  nextRecordDate: Date | null
+  finalRedemptionDate: Date | null
+  remainingPrincipal: number
+  totalRemainingCashflows: number
+}
+
+/**
+ * Aggregate the remaining schedule into the figures a summary card shows. Every
+ * value is a count/sum/first/last over `remainingSchedule` rows — the frontend
+ * consumes this instead of computing anything itself.
+ */
+export function cashflowSummary(
+  bond: BondCashflowInput,
+  settlement: Date,
+): CashflowSummary {
+  const remaining = remainingSchedule(bond, settlement)
+  const coupons = remaining.filter((r) => r.couponAmount > 0)
+  const next = coupons[0] ?? null
+  const redemptionRow =
+    [...remaining].reverse().find((r) => r.redemptionAmount > 0) ?? null
+  return {
+    remainingCouponPayments: coupons.length,
+    nextInterestPaymentDate: next?.date ?? null,
+    nextRecordDate: next?.recordDate ?? null,
+    finalRedemptionDate: redemptionRow?.date ?? null,
+    remainingPrincipal: remaining.reduce((s, r) => s + r.redemptionAmount, 0),
+    totalRemainingCashflows: remaining.reduce((s, r) => s + r.amount, 0),
   }
 }
 
