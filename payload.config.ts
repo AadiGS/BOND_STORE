@@ -36,10 +36,12 @@ import {
   Header,
   InvoiceSettings,
   LegalBlocks,
+  PriceRefreshSettings,
   SEODefaults,
   SiteSettings,
   Theme,
 } from './globals'
+import { startPriceRefreshScheduler } from './lib/price-refresh-scheduler'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -154,6 +156,7 @@ export default buildConfig({
     EmailSettings,
     SiteSettings,
     InvoiceSettings,
+    PriceRefreshSettings,
   ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
@@ -166,4 +169,17 @@ export default buildConfig({
     },
   }),
   sharp,
+  onInit: async (payload) => {
+    // Start the in-app daily price-refresh scheduler (reads the Price Refresh
+    // global). Skip during `next build` — onInit also runs there for SSG, but
+    // arming a timer / querying the schedule then is pointless. It runs for real
+    // on server start. Safe to call repeatedly — it stops any prior task first.
+    if (process.env.NEXT_PHASE === 'phase-production-build') return
+    void startPriceRefreshScheduler(payload).catch((err) => {
+      payload.logger.error(
+        { err },
+        'Failed to start price-refresh scheduler.',
+      )
+    })
+  },
 })

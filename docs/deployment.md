@@ -270,45 +270,48 @@ bond's `pricePerBond` (and time-based fields), revalidates the affected pages,
 and emails the admin an informational summary. There is **no approval step** —
 prices go live automatically; to override, edit the bond's Target YTM in admin.
 
-Endpoint: `POST /api/cron/price-refresh`. It prices whenever invoked — the
-execution time lives entirely in the scheduler config below, never in code, so
-it can be changed without a redeploy.
+### Schedule — admin-controlled (in-app scheduler)
+
+The schedule is set from the admin panel: **Globals → Price Refresh**.
+
+| Field | Meaning |
+|---|---|
+| **Enabled** | Master on/off for the daily run. "Run Now" still works when off. |
+| **Run time (IST)** | `HH:MM`, 24-hour, Asia/Kolkata. Default `15:30` (just after market close). |
+| **Days** | Weekdays (Mon–Fri) or Every day. Holidays are not excluded — a run on a non-trading day just recomputes the same indicative prices. |
+| **Run Now** | Runs the refresh immediately (pricing for the next trading day). |
+| **Last run at / Last result** | Read-only stamps from the most recent run. |
+
+An in-app scheduler inside the Node process (started from Payload `onInit`,
+`lib/price-refresh-scheduler.ts`) reads this global and fires at the configured
+IST time. Changing the global reschedules it immediately — **no SSH, no cron, no
+redeploy**. IST is a fixed UTC+5:30 offset (India has no DST), so the fire time
+is computed exactly without a cron library.
+
+> Single-instance assumption: one `next start` / pm2 fork process = one
+> scheduler. If prod is ever scaled to multiple instances, gate the scheduler
+> behind a leader election or revert to the external trigger below.
 
 ### Required production environment
 
 | Variable | Notes |
 |---|---|
-| `CRON_SECRET` | 64-char hex. Generate with `openssl rand -hex 32`. The endpoint returns HTTP 503 until this is set, and 401 for any request whose `Authorization: Bearer <token>` (or `{ "secret": … }` body) doesn't match. |
+| `CRON_SECRET` | 64-char hex (`openssl rand -hex 32`). Auth for the optional external endpoint and the scripted Run-Now bearer. The in-app scheduler does not need it. |
 
-Also set **Email Settings → Owner Notification Email** in admin (Globals →
-Email Settings) — the summary email is sent there. If it's empty the job still
-runs and updates prices; it just logs that the email was skipped. SMTP must be
-configured in Email Settings for the mail to actually send (see §5).
+Also set **Email Settings → Owner Notification Email** in admin — the summary
+email is sent there. If empty, the run still updates prices; it just skips the
+email. SMTP must be configured in Email Settings for mail to actually send (§5).
 
-### Schedule — cron on the AWS Lightsail instance
+### Triggers (all call the same shared runner)
 
-Production runs on an AWS Lightsail instance (ap-south-1), so the trigger is a
-crontab entry on the box that curls the endpoint with the bearer token:
+- **Scheduler** — the in-app timer, at the configured IST time.
+- **Run Now** — `POST /api/admin/price-refresh/run`, authorised by an admin
+  session (the button) or `Authorization: Bearer $CRON_SECRET`.
+- **External** — `POST /api/cron/price-refresh` with `Authorization: Bearer
+  $CRON_SECRET`. Kept as an optional manual/external trigger; the OS crontab is
+  no longer used (retired at deploy).
 
-```cron
-# 15:30 IST (10:00 UTC), Mon–Fri — after Indian market close
-0 10 * * 1-5  . /etc/price-refresh.env; curl -fsS -X POST http://127.0.0.1:3000/api/cron/price-refresh -H "Authorization: Bearer $CRON_SECRET" >> /var/log/price-refresh.log 2>&1
-```
-
-Notes:
-- Lightsail instances run on **UTC** by default, so `0 10 * * 1-5` = 10:00 UTC =
-  15:30 IST. If you've set the box to IST, use `30 15 * * 1-5` instead. Confirm
-  with `date` / `timedatectl`.
-- cron runs with a minimal environment, so `CRON_SECRET` won't be inherited from
-  the app. Keep it in a root-only file (e.g. `/etc/price-refresh.env` containing
-  `CRON_SECRET=…`, `chmod 600`) and `source` it in the cron line as above — the
-  same value the Node app reads. Never inline the literal secret into the
-  crontab if you can avoid it.
-- Hit the app on its local port (`127.0.0.1:3000` or wherever the Node process
-  listens) — no need to go out through the public URL.
-- Market holidays aren't excluded — a run on a non-trading day just recomputes
-  the same indicative prices, which is harmless.
-- To change the time, edit the crontab (`crontab -e`); no redeploy needed.
+Each run prices for the **next trading day** (valuation date = tomorrow, T+2).
 
 ### What the job writes
 
